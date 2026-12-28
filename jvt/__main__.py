@@ -3,6 +3,7 @@ import argparse
 import re
 import shutil
 import sys
+from pathlib import Path
 
 from . import analyze
 from .judge import RUNS, FakeJudge, collect, load_rubrics, read_answers, run_folder
@@ -77,10 +78,8 @@ def report() -> None:
         print(f"{set_name}: tables from {len(in_set)} stored answers written to results/{set_name}/")
 
 
-def fill_readme(set_name: str, tables: str) -> None:
+def fill_readme(set_name: str, tables: str, readme: Path = ROOT / "README.md") -> None:
     """Copy sections of tables.md to the README, between <!-- set: heading --> and <!-- end -->."""
-    readme = ROOT / "README.md"
-
     def section(match: re.Match) -> str:
         body = tables.split(f"## {match[1]}\n", 1)[1].split("\n## ", 1)[0].strip()
         return f"<!-- {set_name}: {match[1]} -->\n{body}\n<!-- end -->"

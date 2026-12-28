@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from jvt import __main__ as cli
 from jvt import analyze, judge
 from jvt.problems import KINDS, check_labels, load_problems, load_sets
 
@@ -210,6 +211,28 @@ class Report(unittest.TestCase):
         self.assertNotIn(heading, self.tables(lambda prompt: answer("accept"))["tables.md"])
         with mock.patch.object(analyze, "MIN_PROBLEMS_FOR_BOOTSTRAP", 3):
             self.assertIn(heading, self.tables(lambda prompt: answer("accept"))["tables.md"])
+
+
+class Readme(unittest.TestCase):
+    TABLES = "# Tables\n\n## One\n\n| 1 |\n\n## Two\n\n| 2 |\n"
+
+    def fill(self, text, set_name="pilot"):
+        with tempfile.TemporaryDirectory() as folder:
+            readme = Path(folder) / "README.md"
+            readme.write_text(text, "utf-8")
+            cli.fill_readme(set_name, self.TABLES, readme)
+            return readme.read_text("utf-8")
+
+    def test_only_the_marked_place_changes(self):
+        before = "a\n<!-- pilot: One -->\nold\n<!-- end -->\nb\n<!-- main: One -->\nold\n<!-- end -->\n"
+        after = "a\n<!-- pilot: One -->\n| 1 |\n<!-- end -->\nb\n<!-- main: One -->\nold\n<!-- end -->\n"
+        self.assertEqual(self.fill(before), after)
+        self.assertEqual(self.fill(after), after)
+
+    def test_unknown_table_is_an_error(self):
+        with self.assertRaises(IndexError):
+            self.fill("<!-- pilot: Three -->\n<!-- end -->")
+
 
 
 if __name__ == "__main__":
