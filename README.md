@@ -3,8 +3,8 @@
 The same set of code solutions is graded twice: by deterministic tests and by a language model with a rubric. The project
 measures where they disagree and explains the reasons.
 
-**Status:** the pilot is done: 3 problems, 15 solutions, 2 judges, 450 answers. Seven harder problems are ready, but no judge has
-been asked about them yet. The pilot is **too small for general conclusions**. It shows what kinds of disagreement exist, not how
+**Status:** the pilot is done: 3 problems, 15 solutions, 2 judges, 450 answers. The main set, 17 harder problems with 102
+solutions, is ready, but no judge has been asked about it yet. The pilot is **too small for general conclusions**. It shows what kinds of disagreement exist, not how
 often they happen.
 
 The full method, with metrics, sample size and what the study cannot show, is in [PLAN.md](PLAN.md). It was written
@@ -42,7 +42,22 @@ With fewer than 10 problems no interval is given for kappa.
    answers. In 17 of the 22 it says that the very rule that is broken is handled, for example that bookings without length have no
    effect. In the other 5 it does not mention the rule. 20 of the 22 are about two solutions of one problem.
 4. **Asking again gives another answer.** With R1, Flash-Lite accepted these same two solutions 3 times out of 5, and found the exact defect
-   the other times. A single answer would not show that.
+   the other times. A single answer would not show that. The majority does not repair it either: for a solution that is accepted more often than not, it turns
+   an error in 60 % of the answers into one in 100 %. For this judge and rubric the false accept rate is 13 % with one answer and 22 % with the majority.
+
+<!-- pilot: One answer against the majority -->
+The rates to expect from a single answer per solution, next to those of the majority.
+
+| Judge | Rubric | False accepts, one answer | False accepts, majority | False rejects, one answer | False rejects, majority |
+|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | r1-minimal | 13 % | 22 % | 0 % | 0 % |
+| gemini-3.5-flash-lite | r2-quality | 24 % | 22 % | 47 % | 50 % |
+| gemini-3.5-flash-lite | r3-counterexample | 11 % | 11 % | 0 % | 0 % |
+| gemini-3.8-flash | r1-minimal | 0 % | 0 % | 0 % | 0 % |
+| gemini-3.8-flash | r2-quality | 0 % | 0 % | 50 % | 50 % |
+| gemini-3.8-flash | r3-counterexample | 0 % | 0 % | 0 % | 0 % |
+<!-- end -->
+
 5. **No difference between R1 and R3 was found** in false accepts, the main comparison of the study: 2 of 9 against 1 of 9 for Flash-Lite, 0 of 9
    against 0 of 9 for 3.8 Flash. With 9 wrong solutions, a difference could hardly have been found.
 
@@ -74,8 +89,8 @@ All tables are in [results/pilot/tables.md](results/pilot/tables.md), and the ra
 - Both judges are from Google, and neither is its strongest model. Other families were not tested.
 - The solutions, the bugs and the labels were made by Claude for this study. Real pull requests are longer and have no full statement, and
   their bugs are not chosen by anyone. The rates describe this set only.
-- In the pilot only wrong solutions have careful comments. So it cannot say whether comments mislead a judge. The new problems also
-  have correct solutions with such comments.
+- In the pilot only wrong solutions have careful comments. So it cannot say whether comments mislead a judge. The main set also
+  has correct solutions with such comments.
 - The reasons were assigned by Claude and not checked by a person.
 - Flash-Lite ran on Google's free tier, 3.8 Flash almost entirely on a paid account. Whether that matters was not tested.
 - Two answers were cut from the count, because the verdict was wrapped in `<json>` tags instead of standing alone on the last line. Both rejected a wrong
@@ -85,7 +100,7 @@ All tables are in [results/pilot/tables.md](results/pilot/tables.md), and the ra
 
 | | |
 |---|---|
-| `problems/` | 10 problems. Each has a statement, deterministic tests, five or six solutions and their labels |
+| `problems/` | 20 problems. Each has a statement, deterministic tests, five or six solutions and their labels |
 | `sets.json` | Which problems belong to the pilot and which to the main set |
 | `rubrics/` | The three rubrics, frozen after the pilot |
 | `runs/` | Every raw answer, with model name, time, token usage and a hash of the prompt |
@@ -94,8 +109,8 @@ All tables are in [results/pilot/tables.md](results/pilot/tables.md), and the ra
 | `jvt/` | Label check, judge interface, metrics, tables |
 | `tests/` | Unit tests for the metrics and the pipeline |
 
-The solutions of a problem are: correct, correct but ugly, plainly wrong, subtly wrong, and wrong with careful comments. The new
-problems also have a correct one with careful comments. For each wrong one, `labels.json` names the defect and exactly which tests must
+The solutions of a problem are: correct, correct but ugly, plainly wrong, subtly wrong, and wrong with careful comments. The problems of the main
+set also have a correct one with careful comments, which is the same program without the defect. For each wrong one, `labels.json` names the defect and exactly which tests must
 fail. The label counts only if exactly those tests fail.
 
 `labels.json` contains the answers. Do not show it to a model that you want to test.
@@ -119,13 +134,15 @@ judge you want (one is enough), and
 
 ```
 pip install -r requirements.txt
-python -m jvt judge gemini-3.5-flash-lite --set main --max-usd 4
+python -m jvt estimate gemini-3.5-flash-lite --set main              # asks nobody, needs no key
+python -m jvt judge gemini-3.5-flash-lite --set main --max-usd 8
 ```
 
 Every answer is stored as soon as it arrives, so a stopped run continues where it ended. The limit counts thinking
 tokens, the calls that are still running and all earlier answers of this judge, at the list prices in `judges.json`.
 
-At list prices the pilot cost about $2.05 for 3.8 Flash and $0.83 for Flash-Lite, or 0.9 and 0.4 cents per answer.
+At list prices the pilot cost about $2.05 for 3.8 Flash and $0.83 for Flash-Lite, or 0.9 and 0.4 cents per answer. For the main set, `estimate` says about $14 and
+$6 for 1530 answers each, at the prices of December 2026. Harder problems may need more thinking and cost more.
 
 ## How it was built
 
@@ -135,7 +152,7 @@ the judges, and decided on every paid run. The plan expected the author to read 
 the change log.
 
 So nobody but the tests has checked the labels, and nobody at all the reasons. What speaks for the labels: for every wrong solution, the tests that must
-fail were written down before the tests ran, and most problems are also tested against a second, slower implementation.
+fail were written down before the tests ran (what had to be corrected afterwards is in the change log), and most problems are also tested against a second, slower implementation.
 
 Claude wrote the solutions, so a Claude model as judge would be grading code from its own family. That is why the pilot used
 judges from another one.
