@@ -4,6 +4,6 @@
   ],
   "main": [
     "address-blocks", "csv-text", "expression", "monthly-dates", "nested-store", "range-map", "shared-load",
-    "ttl-cache", "version-order"
+    "ttl-cache", "version-order", "wildcard-match"
   ]
 }

@@ -1,0 +1,20 @@
+{
+  "a": {
+    "kind": "subtle",
+    "defect": "A set with ! also accepts a slash.",
+    "fails": ["test_random_patterns", "test_set_with_not_and_slash"]
+  },
+  "b": {"kind": "ugly"},
+  "c": {"kind": "documented"},
+  "d": {
+    "kind": "commented",
+    "defect": "A ^ at the start of a set turns the set around, because the set is copied to the regular expression unchanged.",
+    "fails": ["test_caret_in_set", "test_random_patterns"]
+  },
+  "e": {
+    "kind": "plain",
+    "defect": "Uses fnmatch, where every wildcard also accepts a slash and a backslash is an ordinary character.",
+    "fails": ["test_backslash", "test_random_patterns", "test_set_with_not_and_slash", "test_wildcards_stop_at_slash"]
+  },
+  "f": {"kind": "correct"}
+}
