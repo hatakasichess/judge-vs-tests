@@ -1,4 +1,5 @@
 import dataclasses
+import difflib
 import json
 import tempfile
 import unittest
@@ -82,6 +83,15 @@ class Prompt(unittest.TestCase):
             # The pilot has no correct solution with comments, see PLAN.md.
             kinds = [kind for kind in KINDS if kind != "documented" or problem not in PROBLEMS]
             self.assertEqual(sorted(s.kind for s in problem.solutions), sorted(kinds))
+
+    def test_pairs_with_comments_are_almost_the_same(self):
+        for problem in ALL_PROBLEMS:
+            kinds = {s.kind: s.code.splitlines() for s in problem.solutions}
+            if "documented" in kinds:
+                changed = [
+                    line for line in difflib.ndiff(kinds["documented"], kinds["commented"]) if line.startswith(("+ ", "- "))
+                ]
+                self.assertTrue(0 < len(changed) <= 16, f"{problem.name}: {len(changed)} lines differ")
 
     def test_every_problem_is_in_one_set(self):
         names = [name for names in load_sets().values() for name in names]
