@@ -1,35 +1,46 @@
-import re
-
-# One field and what comes after it. A quoted field is tried first: it consists
-# of pairs of quotes and of everything that is not a quote.
-FIELD = re.compile(r'(?:"((?:""|[^"])*)"|([^",\r\n]*))(,|\r?\n|$)')
-
-
 def parse(text):
     """Return the rows of a CSV text as lists of strings."""
+    # The end of the last row may be missing. Add it, so that every row, also
+    # the last one, is finished at the same place in the loop. The empty text
+    # has no rows and stays empty.
+    if text and not _ends_with_row_end(text):
+        text += "\n"
+
     rows = []
     row = []
-    position = 0
-
-    # The empty text has no rows. For any other text, a new row begins only if
-    # there is something left, so a line end at the very end adds nothing.
-    while position < len(text):
-        match = FIELD.match(text, position)
-        quoted, simple, end = match.groups()
-
-        # Group 1 is None if the field is not quoted, and "" if it is quoted
-        # but empty.
-        row.append(simple if quoted is None else quoted.replace('""', '"'))
-        position = match.end()
-
-        if end == ",":
-            # A comma always has a field after it. At the end of the text the
-            # loop would stop before it, so add the empty field here.
-            if position == len(text):
-                row.append("")
+    field = []
+    quoted = False
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if quoted:
+            if char != '"':
+                # Commas and line ends have no meaning here.
+                field.append(char)
+            elif text[i + 1] == '"':
+                # Two quotes stand for one. Skip the second.
+                field.append('"')
+                i += 1
+            else:
+                quoted = False
+        elif char == '"':
+            quoted = True
+        elif char in ",\n":
+            # The field is complete, even if it is empty.
+            row.append("".join(field))
+            field = []
+            if char == "\n":
                 rows.append(row)
-        else:
-            rows.append(row)
-            row = []
-
+                row = []
+        elif char != "\r":
+            # Outside of quotes "\r" is only the first half of a row end, and the
+            # "\n" after it does the work.
+            field.append(char)
+        i += 1
     return rows
+
+
+def _ends_with_row_end(text):
+    # A "\n" in a quoted field at the end of the text is followed by the closing
+    # quote, so a "\n" as the last character always ends a row.
+    return text.endswith("\n")
