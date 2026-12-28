@@ -186,4 +186,26 @@ fixed here, and no model assigns them.
 
 ## Change log
 
-Nothing yet.
+**29 December 2026, after the pilot.** The text above is as it was before the first run. What changed:
+
+1. **Who reads the disagreements.** The plan says that the author reads them and that no model assigns the reasons. The author
+   decided to leave this to Claude Code (Claude Opus 5.6). The same model wrote the problems, the solutions, the labels and the rubrics, and
+   nobody else has checked the reasons. They are in `analysis/reasons.json`, one per answer, so anyone can check them against the raw
+   answers.
+2. **Two access tiers.** All 225 answers of Flash-Lite and the first 4 of 3.8 Flash came through a key on Google's free tier, the
+   other 221 of 3.8 Flash through a key of a paid account. Model name and settings were the same. Whether the tiers
+   differ in anything but limits and price was not tested.
+3. **Rubrics.** Frozen without any change after the pilot.
+4. **Ceiling.** With R1 and R3, 3.8 Flash agreed with every label. As planned, the next problems were written to be harder: more state,
+   more rules that affect each other, cancellation. Whether they are harder for a judge is not known before it is asked.
+5. **New kind `documented`:** correct, with the same careful style of comments as `commented`. Every new problem has it, so six solutions, three
+   correct and three wrong. In four of the seven new problems the two files are the same design and differ in little more than the defect.
+6. **Next stage: 7 problems with 42 solutions (21 wrong, 21 correct), not 17 more problems.** With the pilot that makes 10
+   problems and 57 solutions (30 wrong, 27 correct). Consequences: the 95 % interval for 0 of 21 false accepts goes up to 15 %, for 0 of
+   30 up to 11 %. The study stays open for more problems up to the planned 20.
+7. **Sets.** `sets.json` names the pilot and the main set. Results are given for each and, when both have answers, for
+   all problems together. The main set alone counts for the primary comparison, because the pilot has been seen.
+8. **Corrected predictions in the main set.** On the first run of the tests, 39 of 42 new solutions failed exactly the predicted
+   tests. In the three others (all `plain`) the list of failing tests was wrong, not the verdict: `expression/e` and `version-order/a`
+   each failed one more test, and `ttl-cache/b` one less. The lists and two descriptions of defects were corrected before any judge
+   saw these problems. In the pilot all 15 were right the first time.
