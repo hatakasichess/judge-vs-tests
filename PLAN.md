@@ -209,3 +209,5 @@ fixed here, and no model assigns them.
    tests. In the three others (all `plain`) the list of failing tests was wrong, not the verdict: `expression/e` and `version-order/a`
    each failed one more test, and `ttl-cache/b` one less. The lists and two descriptions of defects were corrected before any judge
    saw these problems. In the pilot all 15 were right the first time.
+9. **Removed from the raw answers:** the provider's opaque signatures of thinking blocks, before anything was published, because nobody
+   can check what they contain. Nothing reads them. The rest of every answer is stored as it was received.

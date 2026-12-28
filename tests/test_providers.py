@@ -85,7 +85,7 @@ class Providers(unittest.TestCase):
         reply = real.ask("THE PROMPT", call="free-slots/a secret")
         self.assertEqual(judge.parse_verdict(reply.text), "accept")
         self.assertAlmostEqual(real.cost({"time": "2026-12-31T23:59:59+00:00", "usage": reply.usage}), cost)
-        json.dumps(reply.raw)
+        self.assertNotIn("signature", json.dumps(reply.raw))
         (path, body), = self.server.requests
         self.assertNotIn("secret", json.dumps(body))
         return path, body

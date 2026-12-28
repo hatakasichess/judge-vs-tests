@@ -21,6 +21,15 @@ def load_env(path: Path = ROOT / ".env") -> None:
             os.environ[name.strip()] = value
 
 
+def without_signatures(value):
+    """Drop the opaque signatures of thinking blocks: raw answers are published, and nobody can check what is in them."""
+    if isinstance(value, dict):
+        return {key: without_signatures(item) for key, item in value.items() if key != "signature"}
+    if isinstance(value, list):
+        return [without_signatures(item) for item in value]
+    return value
+
+
 class RealJudge:
     is_fake = False
     key_variable = ""
@@ -71,7 +80,7 @@ class AnthropicJudge(RealJudge):
             messages=[{"role": "user", "content": prompt}],
         )
         text = "".join(block.text for block in response.content if block.type == "text")
-        raw = response.model_dump(mode="json")
+        raw = without_signatures(response.model_dump(mode="json"))
         return Reply(text, response.model, raw["usage"], raw)
 
 
@@ -92,7 +101,7 @@ class OpenAIJudge(RealJudge):
             input=prompt,
             store=False,
         )
-        raw = response.model_dump(mode="json")
+        raw = without_signatures(response.model_dump(mode="json"))
         return Reply(response.output_text, response.model, raw["usage"] or {}, raw)
 
 
@@ -116,7 +125,7 @@ class GoogleJudge(RealJudge):
             },
             store=False,
         )
-        raw = response.model_dump(mode="json")
+        raw = without_signatures(response.model_dump(mode="json"))
         tokens = raw.get("usage") or {}
         # Google counts thinking apart from the output, but charges it as output.
         thinking = tokens.get("total_thought_tokens") or 0
