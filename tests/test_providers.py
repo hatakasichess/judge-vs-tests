@@ -151,7 +151,8 @@ class Env(unittest.TestCase):
 
     def test_other_key_is_never_replaced_by_the_usual_one(self):
         with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "usual", "GEMINI_FREE_API_KEY": ""}):
-            with self.assertRaisesRegex(SystemExit, "GEMINI_FREE_API_KEY is empty"):
+            # The real .env must not fill in the empty variable.
+            with mock.patch.object(providers, "load_env"), self.assertRaisesRegex(SystemExit, "GEMINI_FREE_API_KEY is empty"):
                 providers.load_judge("gemini-3.5-flash-lite", "GEMINI_FREE_API_KEY")
 
     def test_missing_key_stops_before_any_call(self):

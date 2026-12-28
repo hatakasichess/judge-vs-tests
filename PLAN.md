@@ -219,3 +219,18 @@ fixed here, and no model assigns them.
    can check what they contain. Nothing reads them. The rest of every answer is stored as it was received.
 10. **More tables, all exploratory:** one answer against the majority, the two judges against each other, and the pairs of commented solutions. The first two
     were added after the pilot answers had been seen, the third before any judge was asked about such a pair.
+
+**29 December 2026 (UTC+3), before the first answer about the main set.** Fixed for the main run:
+
+- **Material:** the main set of `sets.json`, the three rubrics, 5 answers per solution and rubric, and the settings in `judges.json`, all as in this commit. The
+  hash of every prompt is stored with the answer.
+- **Judges:** Gemini 3.8 Flash on a paid key, at most $18 at list prices and no call after 31 December 2026 (UTC), when its price doubles.
+  Gemini 3.5 Flash-Lite on a free key, as fast as the free limits allow. The two may finish on different days.
+- **Primary comparison:** false accepts of R1 against R3 on the 51 wrong solutions of the main set, exact McNemar test, once per judge, p < 0.05. The two
+  tests are not corrected for each other. Everything else is exploratory.
+- **Stopped early:** answers are collected one repeat of everything after the other. A judge is analysed if every solution has at least 3
+  answers per rubric, and the number of answers is stated. Otherwise it is reported as unfinished, without rates.
+- **Reading answers:** the same strict rule as in the pilot. Invalid answers are counted and not repaired.
+- **Reasons:** Claude Code reads every answer that differs from the label. The categories of the pilot are used, and new ones are added if they do not fit.
+- **If a judge finds a real mistake** in a statement, a test or a label, the tables show the original label, and the mistake and its effect are described
+  next to them. Nothing is corrected silently.
