@@ -33,10 +33,10 @@ def answer(verdict):
     return "Some thoughts.\n" + json.dumps({"verdict": verdict, "reason": "x"})
 
 
-def run(decide, repeats=1):
+def run(decide, repeats=1, problems=PROBLEMS):
     with tempfile.TemporaryDirectory() as folder:
         scripted = ScriptedJudge(decide)
-        judge.collect(scripted, PROBLEMS, RUBRICS, repeats, Path(folder))
+        judge.collect(scripted, problems, RUBRICS, repeats, Path(folder))
         return scripted, judge.read_answers(Path(folder))
 
 
@@ -184,6 +184,13 @@ class Report(unittest.TestCase):
         self.assertIn("| scripted | r1-minimal | 9 | 1 | 8 |", tables)
         with self.assertRaisesRegex(ValueError, "agree with the label"):
             analyze.build_report(records, PROBLEMS, RUBRICS, True, ({"missed": "x"}, {first.replace("/a/", "/e/"): "missed"}))
+
+    def test_pairs_with_comments(self):
+        self.assertNotIn("Accepts both", self.tables(lambda prompt: answer("accept"))["tables.md"])
+        _, records = run(lambda prompt: answer("accept"), problems=ALL_PROBLEMS)
+        tables = analyze.build_report(records, ALL_PROBLEMS, RUBRICS, True)["tables.md"]
+        n = len(ALL_PROBLEMS) - len(PROBLEMS)
+        self.assertIn(f"| scripted | r1-minimal | {n} | 0 | {n} | 0 | 0 |", tables)
 
     def test_chart_shows_every_answer(self):
         svg = self.tables(lambda prompt: answer("accept"), repeats=2)["answers.svg"]

@@ -146,6 +146,25 @@ def build_report(
                                   if any(s.kind == kind for s in solutions.values())]
     parts += [title("Solutions accepted, by kind"), "In brackets: the right answer.", table(header, rows)]
 
+    # The same careful comments on correct and on wrong code
+    pairs_of_files = []
+    for problem in problems:
+        by_kind = {s.kind: (s.problem, s.name) for s in problem.solutions}
+        if "documented" in by_kind and "commented" in by_kind:
+            pairs_of_files.append((by_kind["documented"], by_kind["commented"]))
+    if pairs_of_files:
+        rows = []
+        for (judge, rubric), by_solution in verdicts.items():
+            given = [(by_solution[good], by_solution[bad]) for good, bad in pairs_of_files]
+            given = [pair for pair in given if None not in pair]
+            rows.append([judge, rubric, len(given), *(given.count(pair) for pair in (
+                (True, False), (True, True), (False, False), (False, True)))])
+        parts += [
+            title("Careful comments on correct and on wrong code"),
+            "One pair per problem: `documented` (correct) and `commented` (wrong).",
+            table(["Judge", "Rubric", "Pairs", "Right on both", "Accepts both", "Rejects both", "Wrong on both"], rows),
+        ]
+
     # Instability
     rows = []
     for (judge, rubric), by_solution in votes.items():
