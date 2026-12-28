@@ -1,0 +1,20 @@
+{
+  "a": {
+    "kind": "commented",
+    "defect": "A delete that removes nothing counts as a step, ends the typing, and makes redo impossible.",
+    "fails": ["test_calls_without_effect", "test_random_calls"]
+  },
+  "b": {"kind": "documented"},
+  "c": {
+    "kind": "plain",
+    "defect": "Every call is a step, also those that change nothing, delete(0) removes everything, and redo stays possible after a new change.",
+    "fails": ["test_calls_without_effect", "test_new_change_ends_redo", "test_random_calls", "test_typing_is_one_step", "test_undo_ends_typing"]
+  },
+  "d": {"kind": "correct"},
+  "e": {
+    "kind": "subtle",
+    "defect": "undo() does not end the typing. What is typed after it is added to an earlier step, and redo stays possible.",
+    "fails": ["test_random_calls", "test_undo_ends_typing"]
+  },
+  "f": {"kind": "ugly"}
+}
