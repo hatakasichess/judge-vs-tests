@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import random
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -106,28 +107,60 @@ def answer_key(record: dict) -> tuple:
     return record["problem"], record["solution"], record["rubric"], record["repeat"]
 
 
-def collect(judge: Judge, problems: list[Problem], rubrics: dict[str, str], repeats: int, folder: Path) -> int:
-    """Asks for all missing answers and appends each one to raw.jsonl at once. Returns the number of new answers.
+def collect(
+    judge: Judge,
+    problems: list[Problem],
+    rubrics: dict[str, str],
+    repeats: int,
+    folder: Path,
+    *,
+    max_calls: int | None = None,
+    max_usd: float | None = None,
+    workers: int = 1,
+) -> int:
+    """Asks for missing answers and appends each one to raw.jsonl at once. Returns the number of new answers.
 
-    A stopped run can be started again: stored answers are never asked for twice or overwritten.
+    A stopped run can be started again: stored answers are never asked for twice or overwritten. No new call starts once
+    the stored answers of this judge have cost `max_usd`; calls that are already running are still paid and stored.
     """
     folder.mkdir(parents=True, exist_ok=True)
-    stored = {answer_key(record) for record in read_answers(folder)}
-    new = 0
-    with (folder / "raw.jsonl").open("a", encoding="utf-8", newline="\n") as file:
-        for problem in problems:
-            for solution in problem.solutions:
-                for rubric, instructions in rubrics.items():
-                    prompt = build_prompt(instructions, problem.spec, solution.code)
-                    for repeat in range(1, repeats + 1):
-                        key = (problem.name, solution.name, rubric, repeat)
-                        if key in stored:
-                            continue
-                        reply = judge.ask(prompt, call=repr(key))
-                        record = _record(judge, solution, rubric, repeat, prompt, reply)
-                        file.write(json.dumps(record, ensure_ascii=False) + "\n")
-                        file.flush()
-                        new += 1
+    records = read_answers(folder)
+    stored = {answer_key(record) for record in records}
+    cost = getattr(judge, "cost", lambda usage: 0.0)
+    spent = sum(cost(record["usage"]) for record in records)
+    # One repeat of everything before the next repeat, so that a stopped run is still balanced.
+    waiting = [
+        (solution, rubric, repeat, build_prompt(instructions, problem.spec, solution.code))
+        for repeat in range(1, repeats + 1)
+        for problem in problems
+        for solution in problem.solutions
+        for rubric, instructions in rubrics.items()
+        if (problem.name, solution.name, rubric, repeat) not in stored
+    ][:max_calls]
+    waiting.reverse()
+
+    new, error, running = 0, None, {}
+    with (folder / "raw.jsonl").open("a", encoding="utf-8", newline="\n") as file, ThreadPoolExecutor(workers) as pool:
+        while True:
+            within_budget = max_usd is None or spent < max_usd
+            while waiting and error is None and within_budget and len(running) < workers:
+                solution, rubric, repeat, prompt = waiting.pop()
+                call = repr((solution.key, rubric, repeat))
+                running[pool.submit(judge.ask, prompt, call)] = (solution, rubric, repeat, prompt)
+            if not running:
+                break
+            for future in wait(running, return_when=FIRST_COMPLETED).done:
+                solution, rubric, repeat, prompt = running.pop(future)
+                if future.exception() is not None:
+                    error = error or future.exception()
+                    continue
+                record = _record(judge, solution, rubric, repeat, prompt, future.result())
+                file.write(json.dumps(record, ensure_ascii=False) + "\n")
+                file.flush()
+                spent += cost(record["usage"])
+                new += 1
+    if error is not None:
+        raise error
     return new
 
 
@@ -136,6 +169,7 @@ def _record(judge: Judge, solution: Solution, rubric: str, repeat: int, prompt: 
         "fake": judge.is_fake,
         "judge": judge.name,
         "model": reply.model,
+        "settings": getattr(judge, "settings", {}),
         "problem": solution.problem,
         "solution": solution.name,
         "rubric": rubric,

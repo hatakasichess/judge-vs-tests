@@ -1,0 +1,18 @@
+{
+  "claude-haiku-5.5": {
+    "provider": "anthropic",
+    "model": "claude-haiku-5-5",
+    "effort": "medium",
+    "max_tokens": 16000,
+    "usd_per_million_input": 0.10,
+    "usd_per_million_output": 0.50
+  },
+  "gpt-6-luna": {
+    "provider": "openai",
+    "model": "gpt-6-luna",
+    "effort": "medium",
+    "max_tokens": 16000,
+    "usd_per_million_input": 0.10,
+    "usd_per_million_output": 0.50
+  }
+}

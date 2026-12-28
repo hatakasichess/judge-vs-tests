@@ -1,4 +1,4 @@
-"""Commands: check, demo, report."""
+"""Commands: check, demo, judge, report."""
 import argparse
 import shutil
 import sys
@@ -30,6 +30,24 @@ def demo(repeats: int) -> None:
     print(files["tables.md"])
 
 
+def ask_real_judge(arguments) -> None:
+    from .providers import load_judge
+
+    problems, rubrics, judge = checked_problems(), load_rubrics(), load_judge(arguments.name)
+    folder = run_folder(judge.name, judge.is_fake)
+    try:
+        new = collect(judge, problems, rubrics, arguments.repeats, folder, max_calls=arguments.max_calls,
+                      max_usd=arguments.max_usd, workers=arguments.workers)
+        print(f"{judge.name}: {new} new answers")
+    finally:
+        records = read_answers(folder)
+        output = [record["usage"].get("output_tokens", 0) for record in records]
+        expected = arguments.repeats * len(rubrics) * sum(len(p.solutions) for p in problems)
+        print(f"{judge.name}: {len(records)} of {expected} answers stored, "
+              f"about ${sum(judge.cost(record['usage']) for record in records):.4f} in total, "
+              f"{sum(output) / max(1, len(output)):.0f} output tokens per answer")
+
+
 def report() -> None:
     folders = sorted(p for p in RUNS.iterdir() if p.is_dir()) if RUNS.exists() else []
     records = [record for folder in folders for record in read_answers(folder)]
@@ -48,12 +66,20 @@ def main() -> None:
     commands.add_parser("check", help="run the tests and compare them with the labels")
     demo_parser = commands.add_parser("demo", help="run everything with the offline FAKE judge")
     demo_parser.add_argument("--repeats", type=int, default=5)
+    judge_parser = commands.add_parser("judge", help="ask a real judge from judges.json; this costs money")
+    judge_parser.add_argument("name")
+    judge_parser.add_argument("--max-usd", type=float, required=True, help="start no new call once this much is spent")
+    judge_parser.add_argument("--max-calls", type=int, help="stop after this many new answers")
+    judge_parser.add_argument("--repeats", type=int, default=5)
+    judge_parser.add_argument("--workers", type=int, default=4, help="calls at the same time")
     commands.add_parser("report", help="rebuild every table from the stored answers of real judges")
     arguments = parser.parse_args()
     if arguments.command == "check":
         checked_problems()
     elif arguments.command == "demo":
         demo(arguments.repeats)
+    elif arguments.command == "judge":
+        ask_real_judge(arguments)
     else:
         report()
 

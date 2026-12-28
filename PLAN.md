@@ -75,6 +75,11 @@ provider's default sampling settings.
 
 The five answers are not five observations. They describe one solution, so every sample size below counts solutions.
 
+## Judges in the pilot
+
+Claude Haiku 5.5 (Anthropic) and GPT-6 Luna (OpenAI): two families at the same list price. Both run at `medium` effort, which
+is the default of both. Neither is the strongest model of its family, so the pilot says nothing about stronger judges.
+
 ## Metrics
 
 With "accept" as the positive class and the test label as the reference:

@@ -90,6 +90,30 @@ class Collect(unittest.TestCase):
             self.assertEqual(judge.collect(second, PROBLEMS, RUBRICS, 2, folder), 15 * len(RUBRICS))
             self.assertTrue((folder / "raw.jsonl").read_text("utf-8").startswith(before))
 
+    def test_budget_stops_new_calls_and_counts_stored_answers(self):
+        with tempfile.TemporaryDirectory() as name:
+            scripted = ScriptedJudge(lambda prompt: answer("accept"))
+            scripted.cost = lambda usage: 1.0
+            self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=3), 3)
+            self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=5), 2)
+            self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=5), 0)
+            self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_calls=4), 4)
+
+    def test_answers_before_an_error_are_kept(self):
+        def decide(prompt):
+            if len(scripted.prompts) == 4:
+                raise ConnectionError("no network")
+            return answer("accept")
+
+        with tempfile.TemporaryDirectory() as name:
+            scripted = ScriptedJudge(decide)
+            with self.assertRaises(ConnectionError):
+                judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name))
+            self.assertEqual(len(judge.read_answers(Path(name))), 3)
+            self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), workers=4), 42)
+            keys = [judge.answer_key(record) for record in judge.read_answers(Path(name))]
+            self.assertEqual(len(set(keys)), 45)
+
     def test_fake_answers_do_not_go_to_runs(self):
         self.assertNotIn(judge.RUNS, judge.run_folder("fake", True).parents)
         ignored = (judge.ROOT / ".gitignore").read_text("utf-8").split()
