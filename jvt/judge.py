@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import random
+import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -117,6 +118,7 @@ def collect(
     max_calls: int | None = None,
     max_usd: float | None = None,
     workers: int = 1,
+    per_minute: float | None = None,
 ) -> int:
     """Asks for missing answers and appends each one to raw.jsonl at once. Returns the number of new answers.
 
@@ -141,7 +143,7 @@ def collect(
     ][:max_calls]
     waiting.reverse()
 
-    new, error, running = 0, None, {}
+    new, error, running, next_start = 0, None, {}, 0.0
     with (folder / "raw.jsonl").open("a", encoding="utf-8", newline="\n") as file, ThreadPoolExecutor(workers) as pool:
         while True:
             while waiting and error is None and len(running) < workers:
@@ -149,6 +151,9 @@ def collect(
                 reserved = sum(max_cost(call[-1]) for call in running.values())
                 if max_usd is not None and spent + reserved + max_cost(prompt) > max_usd:
                     break
+                if per_minute is not None:
+                    time.sleep(max(0.0, next_start - time.monotonic()))
+                    next_start = time.monotonic() + 60 / per_minute
                 solution, rubric, repeat, prompt = waiting.pop()
                 call = repr((solution.key, rubric, repeat))
                 running[pool.submit(judge.ask, prompt, call)] = (solution, rubric, repeat, prompt)

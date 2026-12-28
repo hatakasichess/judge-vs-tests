@@ -106,6 +106,13 @@ class Collect(unittest.TestCase):
             # Cheaper than feared, so calls go on until one more long answer would not fit: 1 * 8 + 3 > 10.
             self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=10, workers=4), 8)
 
+    def test_calls_a_minute(self):
+        with tempfile.TemporaryDirectory() as name, mock.patch.object(judge.time, "sleep") as sleep, \
+                mock.patch.object(judge.time, "monotonic", return_value=100.0):
+            scripted = ScriptedJudge(lambda prompt: answer("accept"))
+            judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_calls=3, per_minute=4)
+            self.assertEqual([call.args[0] for call in sleep.call_args_list], [0.0, 15.0, 15.0])
+
     def test_answers_before_an_error_are_kept(self):
         def decide(prompt):
             if len(scripted.prompts) == 4:
