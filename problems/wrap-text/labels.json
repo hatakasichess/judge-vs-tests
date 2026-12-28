@@ -1,0 +1,20 @@
+{
+  "a": {"kind": "documented"},
+  "b": {"kind": "ugly"},
+  "c": {
+    "kind": "plain",
+    "defect": "Uses textwrap, which breaks at hyphens, keeps double spaces and fills the line before a long word, and puts all extra spaces into the first gap.",
+    "fails": ["test_hyphens", "test_lines_are_stretched", "test_long_word_after_others", "test_one_line", "test_random_texts", "test_spaces_are_spread"]
+  },
+  "d": {
+    "kind": "subtle",
+    "defect": "If the spaces cannot be spread evenly, the gaps on the right get more instead of those on the left.",
+    "fails": ["test_random_texts", "test_spaces_are_spread"]
+  },
+  "e": {"kind": "correct"},
+  "f": {
+    "kind": "commented",
+    "defect": "Closes the current line even if it is empty. A text that begins with a word that is too long gets an empty first line.",
+    "fails": ["test_long_word_first", "test_random_texts"]
+  }
+}
