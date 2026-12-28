@@ -1,0 +1,20 @@
+{
+  "a": {"kind": "correct"},
+  "b": {
+    "kind": "commented",
+    "defect": "Keeps the last median if both numbers are on the same side of it. With an even size one of the two middle numbers can change even then.",
+    "fails": ["test_even_size_and_large_steps", "test_random_lists"]
+  },
+  "c": {"kind": "ugly"},
+  "d": {"kind": "documented"},
+  "e": {
+    "kind": "subtle",
+    "defect": "int(x / 2) rounds toward zero and not down, and the float is not exact for large numbers.",
+    "fails": ["test_large_numbers", "test_random_lists", "test_rounds_down"]
+  },
+  "f": {
+    "kind": "plain",
+    "defect": "Takes the upper of the two middle numbers if the size is even.",
+    "fails": ["test_even_size", "test_even_size_and_large_steps", "test_large_numbers", "test_random_lists", "test_rounds_down"]
+  }
+}
