@@ -52,6 +52,19 @@ In brackets: the right answer.
 | gemini-3.8-flash | r2-quality | 0/15 | 0 % |
 | gemini-3.8-flash | r3-counterexample | 0/15 | 0 % |
 
+## One answer against the majority
+
+The rates to expect from a single answer per solution, next to those of the majority.
+
+| Judge | Rubric | False accepts, one answer | False accepts, majority | False rejects, one answer | False rejects, majority |
+|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | r1-minimal | 13 % | 22 % | 0 % | 0 % |
+| gemini-3.5-flash-lite | r2-quality | 24 % | 22 % | 47 % | 50 % |
+| gemini-3.5-flash-lite | r3-counterexample | 11 % | 11 % | 0 % | 0 % |
+| gemini-3.8-flash | r1-minimal | 0 % | 0 % | 0 % | 0 % |
+| gemini-3.8-flash | r2-quality | 0 % | 0 % | 50 % | 50 % |
+| gemini-3.8-flash | r3-counterexample | 0 % | 0 % | 0 % | 0 % |
+
 ## Two rubrics on the same wrong solutions
 
 | Judge | Rubrics | Role | Wrong solutions | Only the first accepts | Only the second accepts | Exact McNemar p |

@@ -157,6 +157,23 @@ def build_report(
         table(["Judge", "Rubric", "Solutions with mixed answers", "Chance that two answers differ"], rows),
     ]
 
+    # What the repeated calls are good for
+    rows = []
+    for (judge, rubric), by_solution in votes.items():
+        row = [judge, rubric]
+        for label, count in ((False, metrics.false_accepts), (True, metrics.false_rejects)):
+            places = [place for place, s in solutions.items() if s.is_correct is label]
+            one = metrics.single_answer_error(label, [by_solution[place] for place in places])
+            wrong, n = count([(label, v) for place in places if (v := verdicts[judge, rubric][place]) is not None])
+            row += ["-" if one is None else percent(one), percent(wrong / n) if n else "-"]
+        rows.append(row)
+    parts += [
+        title("One answer against the majority"),
+        "The rates to expect from a single answer per solution, next to those of the majority.",
+        table(["Judge", "Rubric", "False accepts, one answer", "False accepts, majority", "False rejects, one answer",
+               "False rejects, majority"], rows),
+    ]
+
     # Rubrics compared on the same wrong solutions
     rows = []
     for judge in groups:

@@ -107,3 +107,16 @@ def pair_disagreement(verdicts: Sequence[bool | None]) -> float | None:
     if n < 2:
         return None
     return accepts * rejects / comb(n, 2)
+
+
+def single_answer_error(label: bool, by_solution: Sequence[Sequence[bool | None]]) -> float | None:
+    """The error rate to expect if every solution with this label had been asked about once, not several times.
+
+    The mean over solutions of the share of valid answers that are not the label.
+    """
+    shares = []
+    for verdicts in by_solution:
+        valid = [v for v in verdicts if v is not None]
+        if valid:
+            shares.append(sum(v != label for v in valid) / len(valid))
+    return sum(shares) / len(shares) if shares else None

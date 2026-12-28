@@ -93,6 +93,15 @@ class PairDisagreement(unittest.TestCase):
         self.assertIsNone(metrics.pair_disagreement([True, None]))
 
 
+class SingleAnswer(unittest.TestCase):
+    def test_every_solution_counts_the_same(self):
+        # 1 of 2 valid answers wrong, 0 of 4 wrong, none valid: the mean of 1/2 and 0.
+        answers = [[True, False, None], [False] * 4, [None]]
+        self.assertEqual(metrics.single_answer_error(False, answers), 0.25)
+        self.assertEqual(metrics.single_answer_error(True, answers), 0.75)
+        self.assertIsNone(metrics.single_answer_error(True, [[None], []]))
+
+
 class Bootstrap(unittest.TestCase):
     @staticmethod
     def share(sample):
