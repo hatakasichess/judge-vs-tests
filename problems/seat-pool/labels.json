@@ -1,0 +1,19 @@
+{
+  "a": {
+    "kind": "commented",
+    "defect": "reserve() reads the number before it takes the lock, so overlapping reservations use an old number.",
+    "fails": ["test_all_small_sets_of_overlapping_calls", "test_overlapping_reservations", "test_reservation_overlapping_cancellation"]
+  },
+  "b": {"kind": "ugly"},
+  "c": {"kind": "correct"},
+  "d": {
+    "kind": "subtle",
+    "defect": "cancel() does not take the lock, so it can overwrite a reservation or another cancellation.",
+    "fails": ["test_all_small_sets_of_overlapping_calls", "test_overlapping_cancellations", "test_reservation_overlapping_cancellation"]
+  },
+  "e": {
+    "kind": "plain",
+    "defect": "reserve() only checks that some seat is free, not enough seats, and cancel() of too many seats sets the number to 0 without an error.",
+    "fails": ["test_all_small_sets_of_overlapping_calls", "test_cancel_more_than_taken", "test_not_enough_seats"]
+  }
+}

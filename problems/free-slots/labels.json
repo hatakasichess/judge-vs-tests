@@ -1,0 +1,19 @@
+{
+  "a": {
+    "kind": "plain",
+    "defect": "Assumes bookings that are sorted, do not overlap and lie inside the day.",
+    "fails": ["test_all_small_inputs", "test_all_small_inputs_with_real_bookings_inside_the_day", "test_any_order", "test_bookings_after_the_day", "test_bookings_before_the_day", "test_overlapping_and_nested", "test_zero_length_bookings"]
+  },
+  "b": {
+    "kind": "commented",
+    "defect": "A booking that starts after the end of the day is not cut off, so a slot can reach past the end of the day.",
+    "fails": ["test_all_small_inputs", "test_bookings_after_the_day"]
+  },
+  "c": {"kind": "ugly"},
+  "d": {
+    "kind": "subtle",
+    "defect": "A booking with start == end inside the day splits a free slot in two.",
+    "fails": ["test_all_small_inputs", "test_zero_length_bookings"]
+  },
+  "e": {"kind": "correct"}
+}

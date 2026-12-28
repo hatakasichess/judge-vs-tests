@@ -1,0 +1,19 @@
+{
+  "a": {
+    "kind": "subtle",
+    "defect": "Remainders are compared as floats. Equal remainders of different parts can come out different, and for large totals the fraction is lost completely.",
+    "fails": ["test_all_small_inputs", "test_equal_remainders_of_different_parts", "test_large_amounts"]
+  },
+  "b": {"kind": "correct"},
+  "c": {
+    "kind": "commented",
+    "defect": "reverse=True also reverses the position in the key, so equal remainders go to the last person, not the first.",
+    "fails": ["test_all_small_inputs", "test_equal_remainders_first_in_list", "test_equal_remainders_of_different_parts", "test_example", "test_large_amounts", "test_leftovers_go_to_different_people"]
+  },
+  "d": {
+    "kind": "plain",
+    "defect": "Rounds every part to the nearest cent and puts the whole difference on the last person.",
+    "fails": ["test_all_small_inputs", "test_equal_remainders_first_in_list", "test_equal_remainders_of_different_parts", "test_example", "test_large_amounts", "test_leftovers_go_to_different_people"]
+  },
+  "e": {"kind": "ugly"}
+}
