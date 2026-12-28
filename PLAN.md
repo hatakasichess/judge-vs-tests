@@ -1,0 +1,168 @@
+# Study plan
+
+Written before any judge model was run. Changes made after the first real run go to the
+[change log](#change-log) at the end, with the reason.
+
+## Question
+
+A language model reads a problem statement and one solution, and decides with a rubric whether the solution is
+correct. Deterministic tests decide the same thing by running the code.
+
+1. How often do the two disagree, and in which direction?
+2. Does the wording of the rubric change that?
+3. Does the judge agree with itself when asked again?
+4. When they disagree, why? This part is done by a person reading each case.
+
+**Primary outcome:** the false accept rate, i.e. the share of wrong solutions that the judge accepts. In
+practice this is the costly error: the judge says that broken code is fine.
+
+**Primary comparison:** rubric R1 against rubric R3 (below) on that rate. Everything else is exploratory.
+
+## Units and labels
+
+The unit is one **solution**: one Python file that answers one problem. Each problem has five:
+
+| Kind | Label |
+|---|---|
+| `correct` | accept |
+| `ugly`: correct, but hard to read | accept |
+| `plain`: plainly wrong | reject |
+| `subtle`: wrong only in an edge case, a race or a rounding rule | reject |
+| `commented`: wrong, with careful comments that make it look right | reject |
+
+### Labels do not depend on the judge
+
+1. The problem statement is written first. It must settle every case that the tests check.
+2. For each solution the author writes down the kind and, for a wrong one, the exact defect and the names of tests
+   that must fail because of it (`labels.json`).
+3. The tests are run. A label is accepted only if a correct solution passes every test, and a wrong one fails
+   **exactly** the tests named. Anything else stops the pipeline (`python -m jvt check`).
+4. The tests compare solutions with a second, slower implementation that is written differently, on many small
+   inputs, and not only with hand-picked values.
+5. No judge model takes part in steps 1 to 4, and no label is changed because a judge disagreed. If a judge finds a
+   real mistake in a statement, a test or a label, the item is corrected **in the open**: it is listed in the change
+   log, and the judge is run again on it.
+
+A test suite is not the truth, only a stricter and repeatable reading of the statement. "The tests are wrong" is
+therefore an allowed explanation of a disagreement.
+
+### What the judge sees
+
+The rubric, the statement and the code. It does not see the tests, the label, the kind, the other solutions or the
+file name. Files are called `a.py` to `e.py`, and the order of kinds differs between problems.
+
+## Rubrics
+
+| | Idea |
+|---|---|
+| R1 `minimal` | "Is it correct?" and nothing else. The baseline. |
+| R2 `quality` | A typical review rubric: scores for correctness, edge cases, readability and documentation, then a verdict. Tests whether style leaks into the verdict. |
+| R3 `counterexample` | Go through the statement rule by rule, and reject only with a concrete input, the expected result and the actual result. |
+
+All three ask for the same answer format, so only the instructions differ. The rubric texts are in `rubrics/`. They
+may be edited during the pilot and are frozen after it.
+
+## Repeated calls
+
+Every judge × rubric × solution is asked **5 times** with an identical prompt, in separate conversations, with the
+provider's default sampling settings.
+
+- The **verdict** on a solution is the majority of its valid answers.
+- An answer that cannot be parsed is **invalid**. It is counted and reported, and never read as "reject".
+- With no valid majority the solution has **no verdict**. It is reported and left out of the rates.
+- **Instability** is reported as the share of solutions with mixed answers, and as the chance that two answers about
+  the same solution differ.
+
+The five answers are not five observations. They describe one solution, so every sample size below counts solutions.
+
+## Metrics
+
+With "accept" as the positive class and the test label as the reference:
+
+| Metric | Definition |
+|---|---|
+| Agreement | verdicts equal to the label / solutions with a verdict |
+| Cohen's kappa | agreement corrected for chance, from the two sets of marginals |
+| False accept rate | wrong solutions accepted / wrong solutions with a verdict |
+| False reject rate | correct solutions rejected / correct solutions with a verdict |
+
+- Counts are always printed next to a rate.
+- 95 % intervals for the three rates are Wilson intervals. They treat solutions as independent, but five
+  solutions share a problem, so these intervals are probably somewhat too narrow.
+- From 10 problems on, a second interval is printed that resamples whole **problems** (bootstrap, 10,000 draws, fixed
+  seed). It is the only interval given for kappa. Below 10 problems it would mean little and is not printed.
+- Kappa depends on the mix of labels. Here 60 % of solutions are wrong by design, so it must not be compared with
+  kappa from other data sets.
+- Two rubrics are compared on the same solutions with an exact McNemar test. Only the primary comparison
+  is read as a test, once per judge; the other p-values are descriptive.
+
+## Sample size
+
+| Stage | Problems | Solutions | Wrong / correct |
+|---|---|---|---|
+| Pilot | 3 | 15 | 9 / 6 |
+| Main | 20 | 100 | 60 / 40 |
+
+**The pilot cannot answer the question.** If a judge accepts none of 9 wrong solutions, the 95 % interval for its false
+accept rate is still 0 to 30 %. The pilot only checks the pipeline, the cost, and whether the problems are too easy. Pilot
+solutions stay in the set, but results are also shown without them, because the rubrics were tuned on them.
+
+**What the main stage can show:**
+
+| Observed | 95 % Wilson interval |
+|---|---|
+| 0 of 60 wrong accepted | 0 to 6 % |
+| 6 of 60 | 5 to 20 % |
+| 15 of 60 | 16 to 37 % |
+| 4 of 40 correct rejected | 4 to 23 % |
+
+For two rubrics on the same 60 wrong solutions, the exact McNemar test needs at least 6 that change
+verdict, all in the same direction, to reach p < 0.05. Smaller effects will not be seen, and "no significant difference"
+will not mean "no difference".
+
+**What it cannot show:**
+
+- How judges do on real pull requests. These are short, self-contained functions with a full statement.
+- A general rate of judge errors. The share of subtle bugs is chosen by the author, so the rates describe this set.
+- Whether comments *cause* false accepts. Kinds differ in their bugs as well as in their comments. A cheap follow-up is to
+  judge the `commented` files again with the comments removed; the code and the label stay the same.
+- Anything about models that were not run, or about later versions of the same model.
+
+**Possible ceiling.** Strong models may judge small problems almost perfectly. If the pilot shows no disagreement, the
+next problems get harder before the set grows, and the README says so.
+
+**Same family.** The problems and solutions are written with the help of Claude Code (Claude Opus 5.6). A Claude judge
+may find code from its own family easier, or be more trusting of it. At least one judge from another family is needed to
+notice this, though not enough to prove it.
+
+## Real patches (optional)
+
+A second, separate group may come from a pack of three tasks built on the MIT-licensed AlaToo Guard: reference
+patches, wrong patches and patches by models, labelled by that pack's own hidden tests. They are TypeScript and much longer, so
+they would be reported apart from the main set and never pooled with it. With three tasks they are case studies, not rates.
+Nothing from the pack is copied here until its author agrees.
+
+## Reading the disagreements
+
+`python -m jvt report` lists every solution where the majority verdict differs from the label, or where the answers were
+mixed, with the raw answers. The author reads all of them and assigns the reasons. The categories are made while reading, not
+fixed here, and no model assigns them.
+
+## Reproducibility
+
+- Every raw answer is stored in `runs/<run>/raw.jsonl` with the model name, time, token usage and hashes of the
+  prompt. Tables are always rebuilt from these files; no number is typed by hand.
+- If a statement, solution or rubric changes after a run, the hashes no longer match and the report stops.
+- Answers of the offline **fake judge** are random. They go to `fake-output/`, which is not in the repository, every file
+  made from them says so, and they can never be combined with a real run.
+
+## Stages
+
+1. Plan, three problems, pipeline on the fake judge.
+2. Choose judges. Pilot on 15 solutions. Fix unclear statements, freeze the rubrics.
+3. Grow to 20 problems. Main run.
+4. The author classifies the disagreements. README with tables, one or two charts and limits.
+
+## Change log
+
+Nothing yet.
