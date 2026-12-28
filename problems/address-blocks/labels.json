@@ -1,0 +1,20 @@
+{
+  "a": {"kind": "ugly"},
+  "b": {
+    "kind": "plain",
+    "defect": "Never checks that the start of a block is a multiple of its size.",
+    "fails": ["test_example", "test_large_numbers", "test_not_aligned", "test_random_ranges"]
+  },
+  "c": {
+    "kind": "commented",
+    "defect": "Starts at address 0 with size 1 and never makes it larger, so ranges from 0 get too many blocks.",
+    "fails": ["test_from_zero", "test_large_numbers", "test_random_ranges"]
+  },
+  "d": {"kind": "correct"},
+  "e": {
+    "kind": "subtle",
+    "defect": "Uses a float logarithm. For long ranges just below a power of two it rounds up, and the block goes past the end.",
+    "fails": ["test_large_numbers"]
+  },
+  "f": {"kind": "documented"}
+}
