@@ -1,0 +1,20 @@
+{
+  "a": {"kind": "documented"},
+  "b": {
+    "kind": "plain",
+    "defect": "Does not go into nested dictionaries, takes None for a missing key, and does not compare types.",
+    "fails": ["test_nested", "test_none_is_a_value", "test_random_configurations", "test_types", "test_types_inside_lists"]
+  },
+  "c": {"kind": "correct"},
+  "d": {
+    "kind": "commented",
+    "defect": "Compares types only at the top. [1] and [True] are the same for it.",
+    "fails": ["test_random_configurations", "test_types_inside_lists"]
+  },
+  "e": {"kind": "ugly"},
+  "f": {
+    "kind": "subtle",
+    "defect": "Compares with != only, so 1, 1.0 and True are the same for it.",
+    "fails": ["test_random_configurations", "test_types", "test_types_inside_lists"]
+  }
+}
