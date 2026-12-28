@@ -1,0 +1,20 @@
+{
+  "a": {"kind": "documented"},
+  "b": {
+    "kind": "commented",
+    "defect": "Work that is done exactly at closing time is carried over, and ends when it opens again.",
+    "fails": ["test_done_at_closing_time", "test_long_work", "test_random_hours", "test_whole_weeks"]
+  },
+  "c": {
+    "kind": "plain",
+    "defect": "Uses only the first working hours of a day, and counts backwards if the work begins after closing time.",
+    "fails": ["test_break", "test_done_at_closing_time", "test_over_the_weekend", "test_random_hours", "test_start_outside_of_hours"]
+  },
+  "d": {"kind": "ugly"},
+  "e": {
+    "kind": "subtle",
+    "defect": "Skips whole weeks. If nothing is left after that, it returns the start plus these weeks, although the work was done earlier, at a closing time.",
+    "fails": ["test_long_work", "test_random_hours", "test_whole_weeks"]
+  },
+  "f": {"kind": "correct"}
+}

@@ -5,6 +5,6 @@
   "main": [
     "address-blocks", "build-order", "config-diff", "csv-text", "edit-history", "expression", "limited-gather",
     "monthly-dates", "nested-store", "range-map", "shared-load", "ttl-cache", "version-order", "wildcard-match",
-    "window-median", "wrap-text"
+    "window-median", "work-time", "wrap-text"
   ]
 }
