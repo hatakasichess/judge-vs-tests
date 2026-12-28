@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROBLEMS = ROOT / "problems"
 KINDS = {"correct": True, "ugly": True, "plain": False, "subtle": False, "commented": False}
 TIMEOUT_SECONDS = 60
+WORKERS = 3  # Test processes at the same time. Results do not depend on it.
 
 
 @dataclass(frozen=True)
@@ -73,14 +75,15 @@ def run_tests(solution: Solution) -> dict[str, str]:
 
 def check_labels(problems: list[Problem]) -> list[str]:
     """Compares every label with the tests. Returns the mismatches."""
+    solutions = [solution for problem in problems for solution in problem.solutions]
+    with ThreadPoolExecutor(WORKERS) as pool:
+        all_results = list(pool.map(run_tests, solutions))
     mismatches = []
-    for problem in problems:
-        for solution in problem.solutions:
-            results = run_tests(solution)
-            failed = tuple(sorted(name for name, error in results.items() if error))
-            if failed != solution.expected_failures:
-                mismatches.append(
-                    f"{solution.key} ({solution.kind}): expected to fail {list(solution.expected_failures)}, "
-                    f"failed {list(failed)}"
-                )
+    for solution, results in zip(solutions, all_results):
+        failed = tuple(sorted(name for name, error in results.items() if error))
+        if failed != solution.expected_failures:
+            mismatches.append(
+                f"{solution.key} ({solution.kind}): expected to fail {list(solution.expected_failures)}, "
+                f"failed {list(failed)}"
+            )
     return mismatches

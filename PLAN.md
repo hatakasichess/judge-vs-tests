@@ -126,6 +126,8 @@ will not mean "no difference".
 - A general rate of judge errors. The share of subtle bugs is chosen by the author, so the rates describe this set.
 - Whether comments *cause* false accepts. Kinds differ in their bugs as well as in their comments. A cheap follow-up is to
   judge the `commented` files again with the comments removed; the code and the label stay the same.
+  In the pilot no correct solution has comments. In the main stage some must, or comments and wrongness cannot be told
+  apart at all.
 - Anything about models that were not run, or about later versions of the same model.
 
 **Possible ceiling.** Strong models may judge small problems almost perfectly. If the pilot shows no disagreement, the

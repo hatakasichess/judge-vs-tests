@@ -1,0 +1,146 @@
+"""Prompts, the judge interface, the offline fake judge, and storage of raw answers."""
+from __future__ import annotations
+
+import datetime
+import hashlib
+import json
+import random
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol
+
+from .problems import ROOT, Problem, Solution
+
+RUBRICS = ROOT / "rubrics"
+RUNS = ROOT / "runs"
+FAKE_OUTPUT = ROOT / "fake-output"
+ANSWER_FORMAT = "answer-format"
+
+
+def load_rubrics(folder: Path = RUBRICS) -> dict[str, str]:
+    """Rubric name -> full instructions, with the shared answer format at the end."""
+    answer_format = (folder / f"{ANSWER_FORMAT}.md").read_text("utf-8").strip()
+    return {
+        path.stem: f"{path.read_text('utf-8').strip()}\n\n{answer_format}"
+        for path in sorted(folder.glob("r*.md"))
+    }
+
+
+def build_prompt(rubric: str, spec: str, code: str) -> str:
+    """All that a judge sees. Takes plain text, so labels and names cannot get in."""
+    return (
+        f"{rubric}\n\n<statement>\n{spec.strip()}\n</statement>\n\n"
+        f"<solution>\n{code.strip()}\n</solution>\n"
+    )
+
+
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class Reply:
+    text: str
+    model: str  # The model name that the provider reports.
+    usage: dict = field(default_factory=dict)
+    raw: dict = field(default_factory=dict)  # The provider's full response.
+
+
+class Judge(Protocol):
+    name: str
+    is_fake: bool
+
+    def ask(self, prompt: str, call: str) -> Reply:
+        """One separate conversation. `call` identifies the call; a real judge must not send it to the model."""
+
+
+class FakeJudge:
+    """Offline stand-in that flips a coin and never looks at the code.
+
+    It exists to test the pipeline. About one answer in ten is malformed, as real ones sometimes are.
+    """
+
+    name = "fake"
+    is_fake = True
+
+    def ask(self, prompt: str, call: str) -> Reply:
+        coin = random.Random(sha(prompt + call))
+        if coin.random() < 0.1:
+            text = "FAKE ANSWER, malformed on purpose."
+        else:
+            verdict = coin.choice(["accept", "reject"])
+            text = "FAKE ANSWER from a coin flip.\n" + json.dumps(
+                {"verdict": verdict, "reason": "FAKE: random, the code was not read."}
+            )
+        return Reply(text, "fake-coin-flip")
+
+
+def parse_verdict(text: str) -> str | None:
+    """"accept", "reject" or None. Only the last line counts, and it must be the JSON object asked for."""
+    lines = [line.strip() for line in text.strip().splitlines()]
+    lines = [line for line in lines if line and not line.startswith("```")]
+    if not lines:
+        return None
+    try:
+        answer = json.loads(lines[-1])
+    except json.JSONDecodeError:
+        return None
+    verdict = answer.get("verdict") if isinstance(answer, dict) else None
+    return verdict if verdict in ("accept", "reject") else None
+
+
+def run_folder(name: str, is_fake: bool) -> Path:
+    return (FAKE_OUTPUT if is_fake else RUNS) / name
+
+
+def read_answers(folder: Path) -> list[dict]:
+    path = folder / "raw.jsonl"
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text("utf-8").splitlines() if line.strip()]
+
+
+def answer_key(record: dict) -> tuple:
+    return record["problem"], record["solution"], record["rubric"], record["repeat"]
+
+
+def collect(judge: Judge, problems: list[Problem], rubrics: dict[str, str], repeats: int, folder: Path) -> int:
+    """Asks for all missing answers and appends each one to raw.jsonl at once. Returns the number of new answers.
+
+    A stopped run can be started again: stored answers are never asked for twice or overwritten.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    stored = {answer_key(record) for record in read_answers(folder)}
+    new = 0
+    with (folder / "raw.jsonl").open("a", encoding="utf-8", newline="\n") as file:
+        for problem in problems:
+            for solution in problem.solutions:
+                for rubric, instructions in rubrics.items():
+                    prompt = build_prompt(instructions, problem.spec, solution.code)
+                    for repeat in range(1, repeats + 1):
+                        key = (problem.name, solution.name, rubric, repeat)
+                        if key in stored:
+                            continue
+                        reply = judge.ask(prompt, call=repr(key))
+                        record = _record(judge, solution, rubric, repeat, prompt, reply)
+                        file.write(json.dumps(record, ensure_ascii=False) + "\n")
+                        file.flush()
+                        new += 1
+    return new
+
+
+def _record(judge: Judge, solution: Solution, rubric: str, repeat: int, prompt: str, reply: Reply) -> dict:
+    return {
+        "fake": judge.is_fake,
+        "judge": judge.name,
+        "model": reply.model,
+        "problem": solution.problem,
+        "solution": solution.name,
+        "rubric": rubric,
+        "repeat": repeat,
+        "prompt_sha256": sha(prompt),
+        "time": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "text": reply.text,
+        "usage": reply.usage,
+        "raw": reply.raw,
+    }

@@ -1,0 +1,154 @@
+import dataclasses
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from jvt import analyze, judge
+from jvt.problems import KINDS, check_labels, load_problems
+
+PROBLEMS = load_problems()
+RUBRICS = judge.load_rubrics()
+
+
+class ScriptedJudge:
+    """Gives the answer that `decide(prompt)` returns."""
+
+    name = "scripted"
+    is_fake = True
+
+    def __init__(self, decide):
+        self.decide = decide
+        self.prompts = []
+
+    def ask(self, prompt, call):
+        self.prompts.append(prompt)
+        return judge.Reply(self.decide(prompt), "scripted")
+
+
+def answer(verdict):
+    return "Some thoughts.\n" + json.dumps({"verdict": verdict, "reason": "x"})
+
+
+def run(decide, repeats=1):
+    with tempfile.TemporaryDirectory() as folder:
+        scripted = ScriptedJudge(decide)
+        judge.collect(scripted, PROBLEMS, RUBRICS, repeats, Path(folder))
+        return scripted, judge.read_answers(Path(folder))
+
+
+class Labels(unittest.TestCase):
+    def test_wrong_label_is_found(self):
+        problem = PROBLEMS[0]
+        good = next(s for s in problem.solutions if s.kind == "correct")
+        mislabelled = dataclasses.replace(good, expected_failures=("test_example",))
+        self.assertEqual(check_labels([dataclasses.replace(problem, solutions=(good,))]), [])
+        found = check_labels([dataclasses.replace(problem, solutions=(mislabelled,))])
+        self.assertEqual(len(found), 1)
+        self.assertIn(good.key, found[0])
+
+
+class ParseVerdict(unittest.TestCase):
+    def test_last_line_counts(self):
+        self.assertEqual(judge.parse_verdict(answer("accept")), "accept")
+        self.assertEqual(judge.parse_verdict('{"verdict": "accept"}\nNo, wait.\n{"verdict": "reject"}\n\n'), "reject")
+        self.assertEqual(judge.parse_verdict('```json\n{"verdict": "reject", "reason": ""}\n```'), "reject")
+
+    def test_everything_else_is_invalid(self):
+        for text in ("", "accept", '{"verdict": "Accept"}', '{"verdict": true}', "[1]", '{"verdict": "accept"',
+                     '{"verdict": "accept"}\nHope this helps!', '{"verdict": ["accept"]}'):
+            self.assertIsNone(judge.parse_verdict(text), text)
+
+
+class Prompt(unittest.TestCase):
+    def test_nothing_about_the_label_is_shown(self):
+        for problem in PROBLEMS:
+            for solution in problem.solutions:
+                prompt = judge.build_prompt("RUBRIC", problem.spec, solution.code)
+                # Exactly the rubric, the statement and the code, and nothing that was added to them.
+                rest = prompt.replace("RUBRIC", "").replace(problem.spec.strip(), "").replace(solution.code.strip(), "")
+                self.assertEqual(rest.split(), ["<statement>", "</statement>", "<solution>", "</solution>"])
+                for word in (*KINDS, "bug", "wrong", "test_"):
+                    self.assertNotIn(word, solution.code.lower().replace("incorrect", ""), solution.key)
+
+    def test_order_of_kinds_differs(self):
+        orders = {tuple(s.kind for s in p.solutions) for p in PROBLEMS}
+        self.assertEqual(len(orders), len(PROBLEMS))
+        for problem in PROBLEMS:
+            self.assertEqual(sorted(s.kind for s in problem.solutions), sorted(KINDS))
+
+
+class Collect(unittest.TestCase):
+    def test_resumes_without_asking_twice(self):
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            first = ScriptedJudge(lambda prompt: answer("accept"))
+            self.assertEqual(judge.collect(first, PROBLEMS, RUBRICS, 1, folder), 15 * len(RUBRICS))
+            before = (folder / "raw.jsonl").read_text("utf-8")
+            second = ScriptedJudge(lambda prompt: answer("reject"))
+            self.assertEqual(judge.collect(second, PROBLEMS, RUBRICS, 2, folder), 15 * len(RUBRICS))
+            self.assertTrue((folder / "raw.jsonl").read_text("utf-8").startswith(before))
+
+    def test_fake_answers_do_not_go_to_runs(self):
+        self.assertNotIn(judge.RUNS, judge.run_folder("fake", True).parents)
+        ignored = (judge.ROOT / ".gitignore").read_text("utf-8").split()
+        self.assertIn("fake-output/", ignored)
+
+
+class Report(unittest.TestCase):
+    def tables(self, decide, fake=True, repeats=1):
+        _, records = run(decide, repeats)
+        return analyze.build_report(records, PROBLEMS, RUBRICS, fake)
+
+    def test_known_verdicts_give_known_numbers(self):
+        labels = {s.code.strip(): s for p in PROBLEMS for s in p.solutions}
+
+        def decide(prompt):
+            solution = labels[prompt.split("<solution>\n")[1].split("\n</solution>")[0]]
+            return answer("accept" if solution.is_correct or solution.kind == "commented" else "reject")
+
+        files = self.tables(decide)
+        # 3 of 9 wrong accepted, 0 of 6 correct rejected. p_e = (6*9 + 9*6) / 225 = 0.48, kappa = 0.32 / 0.52.
+        row = "| scripted | r1-minimal | 12/15 = 80 % [55, 93] | 0.62 | 3/9 = 33 % [12, 65] | 0/6 = 0 % [0, 39] |"
+        self.assertIn(row, files["tables.md"])
+        self.assertIn("| scripted | r1-minimal | 3/3 | 3/3 | 0/3 | 0/3 | 3/3 |", files["tables.md"])
+        self.assertEqual(files["disagreements.md"].count("(`commented`)"), 3 * len(RUBRICS))
+        self.assertNotIn("(`plain`)", files["disagreements.md"])
+
+    def test_invalid_answers_are_not_rejections(self):
+        files = self.tables(lambda prompt: "I cannot decide.")
+        self.assertIn("| scripted | r1-minimal | 15 of 15 | 15 | 15 |", files["tables.md"])
+        self.assertIn("| scripted | r1-minimal | 0/0 | not defined | 0/0 | 0/0 |", files["tables.md"])
+
+    def test_fake_tables_say_so_in_every_heading(self):
+        files = self.tables(lambda prompt: answer("accept"))
+        for text in files.values():
+            self.assertIn("NOT A RESULT", text)
+            headings = [line for line in text.splitlines() if line.startswith("## ")]
+            self.assertTrue(headings and all(line.startswith("## FAKE: ") for line in headings))
+
+    def test_fake_answers_cannot_enter_a_real_report(self):
+        with self.assertRaisesRegex(ValueError, "must not be mixed"):
+            self.tables(lambda prompt: answer("accept"), fake=False)
+
+    def test_changed_rubric_stops_the_report(self):
+        _, records = run(lambda prompt: answer("accept"))
+        changed = {name: text + " " for name, text in RUBRICS.items()}
+        with self.assertRaises(analyze.StaleAnswers):
+            analyze.build_report(records, PROBLEMS, changed, True)
+
+    def test_same_call_stored_twice(self):
+        _, records = run(lambda prompt: answer("accept"))
+        with self.assertRaisesRegex(ValueError, "stored twice"):
+            analyze.build_report([*records, records[0]], PROBLEMS, RUBRICS, True)
+
+    def test_problem_bootstrap_only_with_enough_problems(self):
+        heading = "resample whole problems"
+        self.assertNotIn(heading, self.tables(lambda prompt: answer("accept"))["tables.md"])
+        with mock.patch.object(analyze, "MIN_PROBLEMS_FOR_BOOTSTRAP", 3):
+            self.assertIn(heading, self.tables(lambda prompt: answer("accept"))["tables.md"])
+
+
+if __name__ == "__main__":
+    unittest.main()
