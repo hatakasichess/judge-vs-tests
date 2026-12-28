@@ -6,8 +6,10 @@ from itertools import combinations
 from pathlib import Path
 
 from . import metrics
+from .chart import answers_chart
 from .judge import build_prompt, parse_verdict, sha
 from .problems import KINDS, Problem
+from .reasons import answer_id
 
 FAKE_WARNING = "**FAKE JUDGE: RANDOM ANSWERS, NOT A RESULT.** This only shows that the pipeline runs."
 PRIMARY = ("r1-minimal", "r3-counterexample")
@@ -39,7 +41,7 @@ def group_answers(records: list[dict], problems: list[Problem], rubrics: dict[st
             raise ValueError(f"the same call is stored twice: {call}")
         seen.add(call)
         groups[record["judge"]][record["rubric"]][place[:2]].append(record)
-    return groups
+    return dict(sorted(groups.items()))
 
 
 def percent(value: float) -> str:
@@ -59,7 +61,13 @@ def table(header: list[str], rows: list[list]) -> str:
     return "\n".join(lines)
 
 
-def build_report(records: list[dict], problems: list[Problem], rubrics: dict[str, str], fake: bool) -> dict[str, str]:
+def build_report(
+    records: list[dict],
+    problems: list[Problem],
+    rubrics: dict[str, str],
+    fake: bool,
+    reasons: tuple[dict[str, str], dict[str, str]] = ({}, {}),
+) -> dict[str, str]:
     """File name -> text."""
     solutions = {(s.problem, s.name): s for p in problems for s in p.solutions}
     groups = group_answers(records, problems, rubrics, fake)
@@ -70,7 +78,8 @@ def build_report(records: list[dict], problems: list[Problem], rubrics: dict[str
     for judge, by_rubric in groups.items():
         for rubric in rubrics:
             votes[judge, rubric] = {
-                place: [as_bool(parse_verdict(r["text"])) for r in by_rubric[rubric].get(place, [])]
+                place: [as_bool(parse_verdict(r["text"]))
+                        for r in sorted(by_rubric[rubric].get(place, []), key=lambda r: r["repeat"])]
                 for place in solutions
             }
     verdicts = {
@@ -128,10 +137,13 @@ def build_report(records: list[dict], problems: list[Problem], rubrics: dict[str
     for (judge, rubric), by_solution in verdicts.items():
         cells = []
         for kind in KINDS:
+            if not any(s.kind == kind for s in solutions.values()):
+                continue
             given = [by_solution[place] for place, s in solutions.items() if s.kind == kind and by_solution[place] is not None]
             cells.append(f"{sum(given)}/{len(given)}")
         rows.append([judge, rubric, *cells])
-    header = ["Judge", "Rubric"] + [f"{kind} ({'accept' if ok else 'reject'})" for kind, ok in KINDS.items()]
+    header = ["Judge", "Rubric"] + [f"{kind} ({'accept' if ok else 'reject'})" for kind, ok in KINDS.items()
+                                  if any(s.kind == kind for s in solutions.values())]
     parts += [title("Solutions accepted, by kind"), "In brackets: the right answer.", table(header, rows)]
 
     # Instability
@@ -166,7 +178,46 @@ def build_report(records: list[dict], problems: list[Problem], rubrics: dict[str
                "Exact McNemar p"], rows),
     ]
 
+    # Reasons, counted in single answers
+    meanings, by_answer = reasons
+    if meanings:
+        differing = [
+            record for record in records
+            if as_bool(parse_verdict(record["text"])) is not solutions[record["problem"], record["solution"]].is_correct
+        ]
+        ids = {answer_id(record) for record in records}
+        extra = {one for one in by_answer if one in ids} - {answer_id(record) for record in differing}
+        if extra:
+            raise ValueError(f"these answers agree with the label but have a reason: {sorted(extra)}")
+        rows = []
+        for judge in groups:
+            for rubric in rubrics:
+                found = [by_answer.get(answer_id(r), "") for r in differing if (r["judge"], r["rubric"]) == (judge, rubric)]
+                rows.append([judge, rubric, len(found), *(found.count(reason) for reason in meanings), found.count("")])
+        parts += [
+            title("Why single answers differ from the label"),
+            "\n".join(f"- `{reason}`: {meaning}" for reason, meaning in meanings.items()),
+            table(["Judge", "Rubric", "Answers that differ", *(f"`{r}`" for r in meanings), "Not read yet"], rows),
+        ]
+
+    # Tokens
+    rows = []
+    for judge, by_rubric in groups.items():
+        for rubric in rubrics:
+            tokens = sorted(
+                r["usage"].get("output_tokens", 0) for answers in by_rubric[rubric].values() for r in answers
+            )
+            if tokens:
+                rows.append([judge, rubric, tokens[len(tokens) // 2], tokens[-1]])
+    parts += [title("Output tokens per answer, thinking included"), table(["Judge", "Rubric", "Median", "Longest"], rows)]
+
+    ordered = sorted(solutions.values(), key=lambda s: (s.problem, list(KINDS).index(s.kind)))
+    chart = answers_chart(
+        f"{'FAKE JUDGE, NOT A RESULT: ' if fake else ''}Every answer against the tests ({repeats} per solution and rubric)",
+        ordered, votes,
+    )
     return {
+        "answers.svg": chart,
         "tables.md": "\n\n".join(parts) + "\n",
         "disagreements.md": disagreements(groups, votes, verdicts, solutions, fake),
     }
@@ -187,7 +238,7 @@ def disagreements(groups, votes, verdicts, solutions, fake: bool) -> str:
                 + (f". {solution.defect}" if solution.defect else "")
                 + f"\n- Majority: {word(verdict)}. Answers: {', '.join(map(word, answers)) or 'none'}"
             )
-            for record in groups[judge][rubric].get(place, []):
+            for record in sorted(groups[judge][rubric].get(place, []), key=lambda r: r["repeat"]):
                 quoted = "\n".join(f"> {line}".rstrip() for line in record["text"].strip().splitlines())
                 parts.append(f"Answer {record['repeat']}:\n\n{quoted}")
     return "\n\n".join(parts) + "\n"

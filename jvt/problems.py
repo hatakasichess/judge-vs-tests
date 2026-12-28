@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PROBLEMS = ROOT / "problems"
-KINDS = {"correct": True, "ugly": True, "plain": False, "subtle": False, "commented": False}
+KINDS = {"correct": True, "documented": True, "ugly": True, "plain": False, "subtle": False, "commented": False}
 TIMEOUT_SECONDS = 60
 WORKERS = 3  # Test processes at the same time. Results do not depend on it.
 
@@ -58,6 +58,11 @@ def load_problems(folder: Path = PROBLEMS) -> list[Problem]:
             )
         problems.append(Problem(path.name, (path / "spec.md").read_text("utf-8"), tuple(solutions)))
     return problems
+
+
+def load_sets(path: Path = ROOT / "sets.json") -> dict[str, list[str]]:
+    """Set name -> problem names. Sets are analysed apart, because the rubrics were tried out on the pilot."""
+    return json.loads(path.read_text("utf-8"))
 
 
 def run_tests(solution: Solution) -> dict[str, str]:

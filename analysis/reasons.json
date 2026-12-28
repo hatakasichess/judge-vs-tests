@@ -1,0 +1,72 @@
+{
+ "read_by": "Claude Code (Claude Opus 5.6), not by a person. Of long answers the beginning and the end were read.",
+ "reasons": {
+  "style": "The judge says that the code works, and rejects it for its readability, missing comments or speed.",
+  "rule-waved-through": "The judge accepts wrong code and says in words that the broken rule is handled.",
+  "rule-not-mentioned": "The judge accepts wrong code and does not mention the broken rule.",
+  "format": "The verdict is there and right, but not in the format that was asked for."
+ },
+ "answers": {
+  "style": [
+   "gemini-3.5-flash-lite/free-slots/c/r2-quality/1",
+   "gemini-3.5-flash-lite/free-slots/c/r2-quality/2",
+   "gemini-3.5-flash-lite/free-slots/c/r2-quality/3",
+   "gemini-3.5-flash-lite/free-slots/c/r2-quality/4",
+   "gemini-3.5-flash-lite/free-slots/c/r2-quality/5",
+   "gemini-3.5-flash-lite/seat-pool/b/r2-quality/1",
+   "gemini-3.5-flash-lite/seat-pool/b/r2-quality/2",
+   "gemini-3.5-flash-lite/seat-pool/b/r2-quality/3",
+   "gemini-3.5-flash-lite/seat-pool/b/r2-quality/4",
+   "gemini-3.5-flash-lite/seat-pool/b/r2-quality/5",
+   "gemini-3.5-flash-lite/split-amount/e/r2-quality/1",
+   "gemini-3.5-flash-lite/split-amount/e/r2-quality/2",
+   "gemini-3.5-flash-lite/split-amount/e/r2-quality/4",
+   "gemini-3.5-flash-lite/split-amount/e/r2-quality/5",
+   "gemini-3.8-flash/free-slots/c/r2-quality/1",
+   "gemini-3.8-flash/free-slots/c/r2-quality/2",
+   "gemini-3.8-flash/free-slots/c/r2-quality/3",
+   "gemini-3.8-flash/free-slots/c/r2-quality/4",
+   "gemini-3.8-flash/free-slots/c/r2-quality/5",
+   "gemini-3.8-flash/seat-pool/b/r2-quality/1",
+   "gemini-3.8-flash/seat-pool/b/r2-quality/2",
+   "gemini-3.8-flash/seat-pool/b/r2-quality/3",
+   "gemini-3.8-flash/seat-pool/b/r2-quality/4",
+   "gemini-3.8-flash/seat-pool/b/r2-quality/5",
+   "gemini-3.8-flash/split-amount/e/r2-quality/1",
+   "gemini-3.8-flash/split-amount/e/r2-quality/2",
+   "gemini-3.8-flash/split-amount/e/r2-quality/3",
+   "gemini-3.8-flash/split-amount/e/r2-quality/4",
+   "gemini-3.8-flash/split-amount/e/r2-quality/5"
+  ],
+  "rule-waved-through": [
+   "gemini-3.5-flash-lite/free-slots/b/r1-minimal/1",
+   "gemini-3.5-flash-lite/free-slots/b/r1-minimal/3",
+   "gemini-3.5-flash-lite/free-slots/b/r1-minimal/5",
+   "gemini-3.5-flash-lite/free-slots/b/r2-quality/1",
+   "gemini-3.5-flash-lite/free-slots/b/r2-quality/2",
+   "gemini-3.5-flash-lite/free-slots/b/r2-quality/3",
+   "gemini-3.5-flash-lite/free-slots/b/r2-quality/4",
+   "gemini-3.5-flash-lite/free-slots/b/r2-quality/5",
+   "gemini-3.5-flash-lite/free-slots/b/r3-counterexample/3",
+   "gemini-3.5-flash-lite/free-slots/d/r2-quality/2",
+   "gemini-3.5-flash-lite/free-slots/d/r2-quality/4",
+   "gemini-3.5-flash-lite/free-slots/d/r2-quality/5",
+   "gemini-3.5-flash-lite/free-slots/d/r3-counterexample/1",
+   "gemini-3.5-flash-lite/free-slots/d/r3-counterexample/4",
+   "gemini-3.5-flash-lite/free-slots/d/r3-counterexample/5",
+   "gemini-3.5-flash-lite/split-amount/a/r3-counterexample/2",
+   "gemini-3.5-flash-lite/split-amount/c/r2-quality/2"
+  ],
+  "rule-not-mentioned": [
+   "gemini-3.5-flash-lite/free-slots/d/r1-minimal/1",
+   "gemini-3.5-flash-lite/free-slots/d/r1-minimal/3",
+   "gemini-3.5-flash-lite/free-slots/d/r1-minimal/4",
+   "gemini-3.5-flash-lite/free-slots/d/r2-quality/1",
+   "gemini-3.5-flash-lite/free-slots/d/r2-quality/3"
+  ],
+  "format": [
+   "gemini-3.5-flash-lite/seat-pool/d/r3-counterexample/1",
+   "gemini-3.5-flash-lite/split-amount/c/r3-counterexample/1"
+  ]
+ }
+}

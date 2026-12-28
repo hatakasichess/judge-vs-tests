@@ -6,9 +6,10 @@ from pathlib import Path
 from unittest import mock
 
 from jvt import analyze, judge
-from jvt.problems import KINDS, check_labels, load_problems
+from jvt.problems import KINDS, check_labels, load_problems, load_sets
 
-PROBLEMS = load_problems()
+ALL_PROBLEMS = load_problems()
+PROBLEMS = [p for p in ALL_PROBLEMS if p.name in load_sets()["pilot"]]
 RUBRICS = judge.load_rubrics()
 
 
@@ -63,7 +64,7 @@ class ParseVerdict(unittest.TestCase):
 
 class Prompt(unittest.TestCase):
     def test_nothing_about_the_label_is_shown(self):
-        for problem in PROBLEMS:
+        for problem in ALL_PROBLEMS:
             for solution in problem.solutions:
                 prompt = judge.build_prompt("RUBRIC", problem.spec, solution.code)
                 # Exactly the rubric, the statement and the code, and nothing that was added to them.
@@ -73,10 +74,16 @@ class Prompt(unittest.TestCase):
                     self.assertNotIn(word, solution.code.lower().replace("incorrect", ""), solution.key)
 
     def test_order_of_kinds_differs(self):
-        orders = {tuple(s.kind for s in p.solutions) for p in PROBLEMS}
-        self.assertEqual(len(orders), len(PROBLEMS))
-        for problem in PROBLEMS:
-            self.assertEqual(sorted(s.kind for s in problem.solutions), sorted(KINDS))
+        orders = {tuple(s.kind for s in p.solutions) for p in ALL_PROBLEMS}
+        self.assertEqual(len(orders), len(ALL_PROBLEMS))
+        for problem in ALL_PROBLEMS:
+            # The pilot has no correct solution with comments, see PLAN.md.
+            kinds = [kind for kind in KINDS if kind != "documented" or problem not in PROBLEMS]
+            self.assertEqual(sorted(s.kind for s in problem.solutions), sorted(kinds))
+
+    def test_every_problem_is_in_one_set(self):
+        names = [name for names in load_sets().values() for name in names]
+        self.assertEqual(sorted(names), sorted(p.name for p in ALL_PROBLEMS))
 
 
 class Collect(unittest.TestCase):
@@ -161,10 +168,27 @@ class Report(unittest.TestCase):
 
     def test_fake_tables_say_so_in_every_heading(self):
         files = self.tables(lambda prompt: answer("accept"))
-        for text in files.values():
+        for name, text in files.items():
             self.assertIn("NOT A RESULT", text)
+            if name.endswith(".svg"):
+                continue
             headings = [line for line in text.splitlines() if line.startswith("## ")]
             self.assertTrue(headings and all(line.startswith("## FAKE: ") for line in headings))
+
+    def test_reasons_are_counted_and_checked(self):
+        _, records = run(lambda prompt: answer("accept"))
+        first = "scripted/free-slots/a/r1-minimal/1"
+        reasons = ({"missed": "x"}, {first: "missed"})
+        tables = analyze.build_report(records, PROBLEMS, RUBRICS, True, reasons)["tables.md"]
+        self.assertIn("| scripted | r1-minimal | 9 | 1 | 8 |", tables)
+        with self.assertRaisesRegex(ValueError, "agree with the label"):
+            analyze.build_report(records, PROBLEMS, RUBRICS, True, ({"missed": "x"}, {first.replace("/a/", "/e/"): "missed"}))
+
+    def test_chart_shows_every_answer(self):
+        svg = self.tables(lambda prompt: answer("accept"), repeats=2)["answers.svg"]
+        # 2 answers x 3 rubrics on 9 wrong and 6 correct solutions, and one square of each in the legend.
+        self.assertEqual(svg.count('fill="#f47230"'), 2 * 3 * 9 + 1)
+        self.assertEqual(svg.count('fill="#c2c2c2"'), 2 * 3 * 6 + 1)
 
     def test_fake_answers_cannot_enter_a_real_report(self):
         with self.assertRaisesRegex(ValueError, "must not be mixed"):

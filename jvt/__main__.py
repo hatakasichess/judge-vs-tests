@@ -5,11 +5,16 @@ import sys
 
 from . import analyze
 from .judge import RUNS, FakeJudge, collect, load_rubrics, read_answers, run_folder
-from .problems import ROOT, check_labels, load_problems
+from .problems import ROOT, check_labels, load_problems, load_sets
+from .reasons import load_reasons
 
 
-def checked_problems():
-    problems = load_problems()
+def checked_problems(set_name: str | None = None):
+    problems, sets = load_problems(), load_sets()
+    if sorted(p.name for p in problems) != sorted(name for names in sets.values() for name in names):
+        sys.exit("Every problem must be in exactly one set of sets.json")
+    if set_name is not None:
+        problems = [p for p in problems if p.name in sets[set_name]]
     mismatches = check_labels(problems)
     if mismatches:
         sys.exit("The labels do not match the tests:\n" + "\n".join(mismatches))
@@ -33,7 +38,7 @@ def demo(repeats: int) -> None:
 def ask_real_judge(arguments) -> None:
     from .providers import load_judge
 
-    problems, rubrics, judge = checked_problems(), load_rubrics(), load_judge(arguments.name)
+    problems, rubrics, judge = checked_problems(arguments.set), load_rubrics(), load_judge(arguments.name)
     folder = run_folder(judge.name, judge.is_fake)
     try:
         new = collect(judge, problems, rubrics, arguments.repeats, folder, max_calls=arguments.max_calls,
@@ -42,9 +47,10 @@ def ask_real_judge(arguments) -> None:
     finally:
         records = read_answers(folder)
         output = [record["usage"].get("output_tokens", 0) for record in records]
+        wanted = [record for record in records if record["problem"] in {p.name for p in problems}]
         expected = arguments.repeats * len(rubrics) * sum(len(p.solutions) for p in problems)
-        print(f"{judge.name}: {len(records)} of {expected} answers stored, "
-              f"about ${sum(judge.cost(record) for record in records):.4f} in total, "
+        print(f"{judge.name}: {len(wanted)} of {expected} answers stored for this set, "
+              f"about ${sum(judge.cost(record) for record in records):.4f} for all sets, "
               f"{sum(output) / max(1, len(output)):.0f} output tokens per answer")
 
 
@@ -53,10 +59,16 @@ def report() -> None:
     records = [record for folder in folders for record in read_answers(folder)]
     if not records:
         sys.exit("There are no real answers in runs/ yet. To see the pipeline with a fake judge: python -m jvt demo")
-    problems = checked_problems()
-    files = analyze.build_report(records, problems, load_rubrics(), fake=False)
-    analyze.write_report(files, ROOT / "results")
-    print(f"Tables from {len(records)} stored answers written to results/")
+    problems, rubrics, reasons = checked_problems(), load_rubrics(), load_reasons()
+    for set_name, names in load_sets().items():
+        in_set = [record for record in records if record["problem"] in names]
+        if not in_set:
+            print(f"{set_name}: no answers yet")
+            continue
+        chosen = [problem for problem in problems if problem.name in names]
+        files = analyze.build_report(in_set, chosen, rubrics, fake=False, reasons=reasons)
+        analyze.write_report(files, ROOT / "results" / set_name)
+        print(f"{set_name}: tables from {len(in_set)} stored answers written to results/{set_name}/")
 
 
 def main() -> None:
@@ -68,6 +80,7 @@ def main() -> None:
     demo_parser.add_argument("--repeats", type=int, default=5)
     judge_parser = commands.add_parser("judge", help="ask a real judge from judges.json; this costs money")
     judge_parser.add_argument("name")
+    judge_parser.add_argument("--set", required=True, choices=list(load_sets()), help="which problems, see sets.json")
     judge_parser.add_argument("--max-usd", type=float, required=True, help="never spend more than this on the judge in total")
     judge_parser.add_argument("--max-calls", type=int, help="stop after this many new answers")
     judge_parser.add_argument("--repeats", type=int, default=5)
