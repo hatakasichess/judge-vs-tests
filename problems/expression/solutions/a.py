@@ -2,79 +2,57 @@ import re
 
 
 def evaluate(text):
-    """Compute an expression by recursive descent.
+    """Compute an expression by precedence climbing.
 
-    There is one function for every level of strength. Each one calls the next
-    stronger level for its operands, so the grammar can be read off the code:
-
-        total   = product (("+" | "-") product)*
-        product = signed (("*" | "/") signed)*
-        signed  = "-" signed | power
-        power   = value ["^" signed]
-        value   = number | "(" total ")"
+    `climb(weakest)` reads one operand and then all operators that are at least
+    as strong as `weakest`. Stronger operators are read by the recursive call
+    for the right operand.
     """
     # findall() skips everything that does not match, which is just spaces.
-    tokens = re.findall(r"\d+|[-+*/^()]", text)
-    position = 0
+    # The list is reversed, so that pop() takes the next token.
+    tokens = re.findall(r"\d+|[-+*/^()]", text)[::-1]
+    strength = {"+": 1, "-": 1, "*": 2, "/": 2, "^": 3}
 
-    def peek():
-        return tokens[position] if position < len(tokens) else None
-
-    def take():
-        nonlocal position
-        position += 1
-        return tokens[position - 1]
-
-    def total():
-        result = product()
-        while peek() in ("+", "-"):
-            if take() == "+":
-                result += product()
-            else:
-                result -= product()
-        return result
-
-    def product():
-        result = signed()
-        while peek() in ("*", "/"):
-            if take() == "*":
-                result *= signed()
-            else:
-                result = divide(result, signed())
-        return result
-
-    def signed():
-        # The sign is weaker than "^": in -2^2 it applies to the whole power.
-        if peek() == "-":
-            take()
-            return -signed()
-        return power()
-
-    def power():
-        base = value()
-        if peek() != "^":
-            return base
-        take()
-        # The exponent may have a sign, and it contains all further powers.
-        # That makes "^" work from right to left.
-        exponent = signed()
-        if exponent < 0:
-            raise ValueError("negative exponent")
-        return base ** exponent
-
-    def value():
-        if peek() == "(":
-            take()
-            result = total()
-            take()  # The closing parenthesis.
+    def operand():
+        token = tokens.pop()
+        if token == "-":
+            # A sign is weaker than "^" only, so it belongs to the whole power
+            # that follows it. This also covers several signs in a row, and signs
+            # after any operator, as in 2*-3 or 2^-1.
+            return -climb(strength["^"])
+        if token == "(":
+            result = climb(1)
+            tokens.pop()  # The closing parenthesis.
             return result
-        return int(take())
+        return int(token)
 
-    return total()
+    def climb(weakest):
+        left = operand()
+        while tokens and strength.get(tokens[-1], 0) >= weakest:
+            operator = tokens.pop()
+            # For operators that work from left to right, the right operand may
+            # only contain stronger ones. "^" works from right to left, so its
+            # right operand may contain "^" again.
+            level = strength[operator]
+            right = climb(level if operator == "^" else level + 1)
+            left = apply(operator, left, right)
+        return left
+
+    return climb(1)
 
 
-def divide(a, b):
+def apply(operator, left, right):
+    if operator == "+":
+        return left + right
+    if operator == "-":
+        return left - right
+    if operator == "*":
+        return left * right
+    if operator == "^":
+        if right < 0:
+            raise ValueError("negative exponent")
+        return left ** right
     # Python rounds down, so divide without signs and put the sign back. This
     # stays exact for numbers of any size.
-    result = abs(a) // abs(b)
-    return result if (a < 0) == (b < 0) else -result
+    result = abs(left) // abs(right)
+    return result if (left < 0) == (right < 0) else -result
