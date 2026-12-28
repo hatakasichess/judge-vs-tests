@@ -1,11 +1,13 @@
 """Commands: check, demo, judge, report."""
 import argparse
+import datetime
 import re
 import shutil
 import sys
 from pathlib import Path
 
 from . import analyze
+from .estimate import estimate
 from .judge import RUNS, FakeJudge, collect, load_rubrics, read_answers, run_folder
 from .problems import ROOT, check_labels, load_problems, load_sets
 from .reasons import load_reasons
@@ -56,6 +58,16 @@ def ask_real_judge(arguments) -> None:
               f"{sum(output) / max(1, len(output)):.0f} output tokens per answer")
 
 
+def estimate_cost(arguments) -> None:
+    from .providers import judge_settings, price_on
+
+    problems = [p for p in load_problems() if p.name in load_sets()[arguments.set]]
+    records = read_answers(run_folder(arguments.name, False))
+    price = price_on(arguments.name, judge_settings(arguments.name), arguments.day)
+    calls, dollars = estimate(records, problems, load_rubrics(), arguments.repeats, price)
+    print(f"{arguments.name}, set {arguments.set}: {calls} calls, about ${dollars:.2f} at the list price of {arguments.day}")
+
+
 def report() -> None:
     folders = sorted(p for p in RUNS.iterdir() if p.is_dir()) if RUNS.exists() else []
     records = [record for folder in folders for record in read_answers(folder)]
@@ -104,6 +116,12 @@ def main() -> None:
     judge_parser.add_argument("--repeats", type=int, default=5)
     judge_parser.add_argument("--workers", type=int, default=4, help="calls at the same time")
     judge_parser.add_argument("--per-minute", type=float, help="start at most this many calls a minute")
+    estimate_parser = commands.add_parser("estimate", help="what asking a judge about a set would cost; asks nobody")
+    estimate_parser.add_argument("name")
+    estimate_parser.add_argument("--set", required=True, choices=list(load_sets()))
+    estimate_parser.add_argument("--repeats", type=int, default=5)
+    estimate_parser.add_argument("--day", default=datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
+                                 help="use the prices of this day, such as 2027-01-01")
     commands.add_parser("report", help="rebuild every table from the stored answers of real judges")
     arguments = parser.parse_args()
     if arguments.command == "check":
@@ -112,6 +130,8 @@ def main() -> None:
         demo(arguments.repeats)
     elif arguments.command == "judge":
         ask_real_judge(arguments)
+    elif arguments.command == "estimate":
+        estimate_cost(arguments)
     else:
         report()
 

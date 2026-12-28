@@ -21,6 +21,13 @@ def load_env(path: Path = ROOT / ".env") -> None:
             os.environ[name.strip()] = value
 
 
+def price_on(name: str, settings: dict, day: str) -> dict:
+    prices = [price for price in settings["usd_per_million"] if price["from"] <= day]
+    if not prices:
+        raise ValueError(f"judges.json has no price of {name} for {day}")
+    return max(prices, key=lambda price: price["from"])
+
+
 def without_signatures(value):
     """Drop the opaque signatures of thinking blocks: raw answers are published, and nobody can check what is in them."""
     if isinstance(value, dict):
@@ -57,10 +64,7 @@ class RealJudge:
         return (len(prompt.encode("utf-8")) * price["input"] + self.settings["max_tokens"] * price["output"]) / 1_000_000
 
     def price(self, day: str) -> dict:
-        prices = [price for price in self.settings["usd_per_million"] if price["from"] <= day]
-        if not prices:
-            raise ValueError(f"judges.json has no price of {self.name} for {day}")
-        return max(prices, key=lambda price: price["from"])
+        return price_on(self.name, self.settings, day)
 
 
 class AnthropicJudge(RealJudge):
@@ -140,9 +144,14 @@ class GoogleJudge(RealJudge):
 PROVIDERS = {"anthropic": AnthropicJudge, "openai": OpenAIJudge, "google": GoogleJudge}
 
 
-def load_judge(name: str) -> RealJudge:
+def judge_settings(name: str) -> dict:
     judges = json.loads((ROOT / "judges.json").read_text("utf-8"))
     if name not in judges:
         raise SystemExit(f"Unknown judge {name}. In judges.json: {', '.join(judges)}")
+    return judges[name]
+
+
+def load_judge(name: str) -> RealJudge:
+    settings = judge_settings(name)
     load_env()
-    return PROVIDERS[judges[name]["provider"]](name, judges[name])
+    return PROVIDERS[settings["provider"]](name, settings)

@@ -7,6 +7,7 @@ from unittest import mock
 
 from jvt import __main__ as cli
 from jvt import analyze, judge
+from jvt.estimate import estimate
 from jvt.problems import KINDS, check_labels, load_problems, load_sets
 
 ALL_PROBLEMS = load_problems()
@@ -140,6 +141,22 @@ class Collect(unittest.TestCase):
         self.assertNotIn(judge.RUNS, judge.run_folder("fake", True).parents)
         ignored = (judge.ROOT / ".gitignore").read_text("utf-8").split()
         self.assertIn("fake-output/", ignored)
+
+
+class Estimate(unittest.TestCase):
+    PRICE = {"input": 0, "output": 2}
+
+    def test_only_missing_calls_cost_money(self):
+        _, records = run(lambda prompt: answer("accept"))
+        records = [{**record, "usage": {"output_tokens": 1000}} for record in records]
+        self.assertEqual(estimate(records, PROBLEMS, RUBRICS, 1, self.PRICE), (0, 0.0))
+        calls, dollars = estimate(records, PROBLEMS, RUBRICS, 3, self.PRICE)
+        self.assertEqual(calls, 2 * 15 * len(RUBRICS))
+        self.assertAlmostEqual(dollars, calls * 1000 * 2 / 1_000_000)
+
+    def test_needs_stored_answers(self):
+        with self.assertRaisesRegex(ValueError, "nothing to estimate"):
+            estimate([], PROBLEMS, RUBRICS, 5, self.PRICE)
 
 
 class Report(unittest.TestCase):
