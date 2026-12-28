@@ -42,11 +42,11 @@ def demo(repeats: int) -> None:
 def ask_real_judge(arguments) -> None:
     from .providers import load_judge
 
-    problems, rubrics, judge = checked_problems(arguments.set), load_rubrics(), load_judge(arguments.name)
+    problems, rubrics, judge = checked_problems(arguments.set), load_rubrics(), load_judge(arguments.name, arguments.key)
     folder = run_folder(judge.name, judge.is_fake)
     try:
         new = collect(judge, problems, rubrics, arguments.repeats, folder, max_calls=arguments.max_calls,
-                      max_usd=arguments.max_usd, workers=arguments.workers, per_minute=arguments.per_minute)
+                      max_usd=arguments.max_usd, workers=arguments.workers, per_minute=arguments.per_minute, last_day=arguments.last_day)
         print(f"{judge.name}: {new} new answers")
     finally:
         records = read_answers(folder)
@@ -115,6 +115,8 @@ def main() -> None:
     judge_parser.add_argument("--max-calls", type=int, help="stop after this many new answers")
     judge_parser.add_argument("--repeats", type=int, default=5)
     judge_parser.add_argument("--workers", type=int, default=4, help="calls at the same time")
+    judge_parser.add_argument("--last-day", help="start no call after this day (UTC), such as 2026-12-31")
+    judge_parser.add_argument("--key", help="take the API key from this variable in .env, such as GEMINI_FREE_API_KEY")
     judge_parser.add_argument("--per-minute", type=float, help="start at most this many calls a minute")
     estimate_parser = commands.add_parser("estimate", help="what asking a judge about a set would cost; asks nobody")
     estimate_parser.add_argument("name")

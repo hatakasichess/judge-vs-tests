@@ -151,7 +151,15 @@ def judge_settings(name: str) -> dict:
     return judges[name]
 
 
-def load_judge(name: str) -> RealJudge:
+def load_judge(name: str, key_variable: str | None = None) -> RealJudge:
+    """`key_variable` takes the key from another variable. If that one is empty, it stops and does not use the usual key."""
     settings = judge_settings(name)
     load_env()
-    return PROVIDERS[settings["provider"]](name, settings)
+    provider = PROVIDERS[settings["provider"]]
+    if key_variable is None:
+        return provider(name, settings)
+    key = os.environ.get(key_variable)
+    if not key:
+        raise SystemExit(f"{key_variable} is empty. Put the key in .env (see .env.example).")
+    os.environ[provider.key_variable] = key
+    return provider(name, settings)

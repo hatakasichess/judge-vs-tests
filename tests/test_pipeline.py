@@ -153,6 +153,14 @@ class Collect(unittest.TestCase):
         self.assertIn("fake-output/", ignored)
 
 
+class LastDay(unittest.TestCase):
+    def test_no_call_starts_after_it(self):
+        for day, calls in (("2026-12-31", 0), ("2027-01-01", 45)):
+            with tempfile.TemporaryDirectory() as folder, mock.patch.object(judge, "today", return_value="2027-01-01"):
+                scripted = ScriptedJudge(lambda prompt: answer("accept"))
+                self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(folder), last_day=day), calls)
+
+
 class Estimate(unittest.TestCase):
     PRICE = {"input": 0, "output": 2}
 

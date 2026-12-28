@@ -108,6 +108,10 @@ def answer_key(record: dict) -> tuple:
     return record["problem"], record["solution"], record["rubric"], record["repeat"]
 
 
+def today() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+
+
 def collect(
     judge: Judge,
     problems: list[Problem],
@@ -119,12 +123,13 @@ def collect(
     max_usd: float | None = None,
     workers: int = 1,
     per_minute: float | None = None,
+    last_day: str | None = None,
 ) -> int:
     """Asks for missing answers and appends each one to raw.jsonl at once. Returns the number of new answers.
 
     A stopped run can be started again: stored answers are never asked for twice or overwritten. A call starts
     only if the stored answers, the running calls and this call together stay within `max_usd` even when every one of them
-    is as long as it can be.
+    is as long as it can be. No call starts after `last_day` (UTC), for example because the price goes up then.
     """
     folder.mkdir(parents=True, exist_ok=True)
     records = read_answers(folder)
@@ -147,6 +152,8 @@ def collect(
     with (folder / "raw.jsonl").open("a", encoding="utf-8", newline="\n") as file, ThreadPoolExecutor(workers) as pool:
         while True:
             while waiting and error is None and len(running) < workers:
+                if last_day is not None and today() > last_day:
+                    break
                 prompt = waiting[-1][-1]
                 reserved = sum(max_cost(call[-1]) for call in running.values())
                 if max_usd is not None and spent + reserved + max_cost(prompt) > max_usd:

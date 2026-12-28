@@ -149,6 +149,11 @@ class Env(unittest.TestCase):
             self.assertEqual((os.environ["JVT_A"], os.environ["JVT_B"]), ("old", "two"))
             self.assertNotIn("JVT_C", os.environ)
 
+    def test_other_key_is_never_replaced_by_the_usual_one(self):
+        with mock.patch.dict(os.environ, {"GEMINI_API_KEY": "usual", "GEMINI_FREE_API_KEY": ""}):
+            with self.assertRaisesRegex(SystemExit, "GEMINI_FREE_API_KEY is empty"):
+                providers.load_judge("gemini-3.5-flash-lite", "GEMINI_FREE_API_KEY")
+
     def test_missing_key_stops_before_any_call(self):
         with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": ""}), self.assertRaisesRegex(SystemExit, "is empty"):
             providers.AnthropicJudge("x", {})
