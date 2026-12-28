@@ -3,7 +3,7 @@
     "free-slots", "seat-pool", "split-amount"
   ],
   "main": [
-    "address-blocks", "config-diff", "csv-text", "expression", "monthly-dates", "nested-store", "range-map",
-    "shared-load", "ttl-cache", "version-order", "wildcard-match", "window-median"
+    "address-blocks", "build-order", "config-diff", "csv-text", "expression", "monthly-dates", "nested-store",
+    "range-map", "shared-load", "ttl-cache", "version-order", "wildcard-match", "window-median"
   ]
 }

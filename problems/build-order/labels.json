@@ -1,0 +1,20 @@
+{
+  "a": {
+    "kind": "plain",
+    "defect": "Goes depth first, so it does not always take the first possible task, and it never ends for circles.",
+    "fails": ["test_always_the_first_possible_task", "test_circles", "test_random_tasks"]
+  },
+  "b": {
+    "kind": "subtle",
+    "defect": "Counts a task that is named twice as two, but takes it away only once. The waiting task is never ready, and ValueError is raised.",
+    "fails": ["test_named_twice", "test_random_tasks"]
+  },
+  "c": {"kind": "ugly"},
+  "d": {"kind": "documented"},
+  "e": {
+    "kind": "commented",
+    "defect": "Takes all possible tasks at once. A task that becomes possible after the first of them may come earlier in the alphabet than the others.",
+    "fails": ["test_always_the_first_possible_task", "test_random_tasks"]
+  },
+  "f": {"kind": "correct"}
+}
