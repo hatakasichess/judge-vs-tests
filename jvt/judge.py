@@ -120,14 +120,16 @@ def collect(
 ) -> int:
     """Asks for missing answers and appends each one to raw.jsonl at once. Returns the number of new answers.
 
-    A stopped run can be started again: stored answers are never asked for twice or overwritten. No new call starts once
-    the stored answers of this judge have cost `max_usd`; calls that are already running are still paid and stored.
+    A stopped run can be started again: stored answers are never asked for twice or overwritten. A call starts
+    only if the stored answers, the running calls and this call together stay within `max_usd` even when every one of them
+    is as long as it can be.
     """
     folder.mkdir(parents=True, exist_ok=True)
     records = read_answers(folder)
     stored = {answer_key(record) for record in records}
-    cost = getattr(judge, "cost", lambda usage: 0.0)
-    spent = sum(cost(record["usage"]) for record in records)
+    cost = getattr(judge, "cost", lambda record: 0.0)
+    max_cost = getattr(judge, "max_cost", lambda prompt: 0.0)
+    spent = sum(cost(record) for record in records)
     # One repeat of everything before the next repeat, so that a stopped run is still balanced.
     waiting = [
         (solution, rubric, repeat, build_prompt(instructions, problem.spec, solution.code))
@@ -142,8 +144,11 @@ def collect(
     new, error, running = 0, None, {}
     with (folder / "raw.jsonl").open("a", encoding="utf-8", newline="\n") as file, ThreadPoolExecutor(workers) as pool:
         while True:
-            within_budget = max_usd is None or spent < max_usd
-            while waiting and error is None and within_budget and len(running) < workers:
+            while waiting and error is None and len(running) < workers:
+                prompt = waiting[-1][-1]
+                reserved = sum(max_cost(call[-1]) for call in running.values())
+                if max_usd is not None and spent + reserved + max_cost(prompt) > max_usd:
+                    break
                 solution, rubric, repeat, prompt = waiting.pop()
                 call = repr((solution.key, rubric, repeat))
                 running[pool.submit(judge.ask, prompt, call)] = (solution, rubric, repeat, prompt)
@@ -157,7 +162,7 @@ def collect(
                 record = _record(judge, solution, rubric, repeat, prompt, future.result())
                 file.write(json.dumps(record, ensure_ascii=False) + "\n")
                 file.flush()
-                spent += cost(record["usage"])
+                spent += cost(record)
                 new += 1
     if error is not None:
         raise error

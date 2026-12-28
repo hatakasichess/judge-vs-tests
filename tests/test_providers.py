@@ -30,12 +30,23 @@ OPENAI = {
               "output_tokens_details": {"reasoning_tokens": 1900}, "total_tokens": 3000},
 }
 
+GOOGLE = {
+    "id": "v1_1", "object": "interaction", "status": "completed", "model": "gemini-3.8-flash",
+    "steps": [
+        {"type": "thought", "signature": "x"},
+        {"type": "model_output", "content": [{"type": "text", "text": VERDICT}]},
+    ],
+    "usage": {"total_input_tokens": 1000, "total_output_tokens": 100, "total_thought_tokens": 1900, "total_tokens": 3000},
+}
+
 
 class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         self.server.requests.append((self.path, body))
-        answer = json.dumps(ANTHROPIC if self.path.endswith("/messages") else OPENAI).encode()
+        self.server.google_key = self.headers["x-goog-api-key"]
+        answers = {"messages": ANTHROPIC, "responses": OPENAI, "interactions": GOOGLE}
+        answer = json.dumps(answers[self.path.split("?")[0].rsplit("/", 1)[-1]]).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(answer)))
@@ -46,7 +57,14 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-@unittest.skipUnless(importlib.util.find_spec("anthropic") and importlib.util.find_spec("openai"), "SDKs not installed")
+def installed(module):
+    try:
+        return importlib.util.find_spec(module) is not None
+    except ModuleNotFoundError:  # The parent package is missing.
+        return False
+
+
+@unittest.skipUnless(all(map(installed, ("anthropic", "openai", "google.genai"))), "SDKs not installed")
 class Providers(unittest.TestCase):
     def setUp(self):
         self.server = HTTPServer(("127.0.0.1", 0), Handler)
@@ -56,23 +74,24 @@ class Providers(unittest.TestCase):
         self.addCleanup(self.server.shutdown)
         url = f"http://127.0.0.1:{self.server.server_port}"
         variables = {"ANTHROPIC_BASE_URL": url, "OPENAI_BASE_URL": f"{url}/v1",
-                     "ANTHROPIC_API_KEY": "test-value", "OPENAI_API_KEY": "test-value"}
+                     "ANTHROPIC_API_KEY": "test-value", "OPENAI_API_KEY": "test-value",
+                     "GOOGLE_GEMINI_BASE_URL": url, "GEMINI_API_KEY": "test-value", "GOOGLE_API_KEY": "other"}
         patch = mock.patch.dict(os.environ, variables)
         patch.start()
         self.addCleanup(patch.stop)
 
-    def ask(self, name):
+    def ask(self, name, cost):
         real = providers.load_judge(name)
         reply = real.ask("THE PROMPT", call="free-slots/a secret")
         self.assertEqual(judge.parse_verdict(reply.text), "accept")
-        self.assertAlmostEqual(real.cost(reply.usage), 0.0011)
+        self.assertAlmostEqual(real.cost({"time": "2026-12-31T23:59:59+00:00", "usage": reply.usage}), cost)
         json.dumps(reply.raw)
         (path, body), = self.server.requests
         self.assertNotIn("secret", json.dumps(body))
         return path, body
 
     def test_anthropic(self):
-        path, body = self.ask("claude-haiku-5.5")
+        path, body = self.ask("claude-haiku-5.5", cost=0.0011)
         self.assertEqual(path, "/v1/messages")
         self.assertEqual(body, {
             "model": "claude-haiku-5-5", "max_tokens": 16000, "output_config": {"effort": "medium"},
@@ -80,12 +99,45 @@ class Providers(unittest.TestCase):
         })
 
     def test_openai(self):
-        path, body = self.ask("gpt-6-luna")
+        path, body = self.ask("gpt-6-luna", cost=0.0011)
         self.assertEqual(path, "/v1/responses")
         self.assertEqual(body, {
             "model": "gpt-6-luna", "max_output_tokens": 16000, "reasoning": {"effort": "medium"},
             "input": "THE PROMPT", "store": False,
         })
+
+    def test_google(self):
+        # 1000 input, and 100 + 1900 thinking tokens at the output price.
+        path, body = self.ask("gemini-3.8-flash", cost=0.00075 + 0.0075)
+        self.assertTrue(path.endswith("/interactions"), path)
+        self.assertEqual(self.server.google_key, "test-value")
+        self.assertEqual(body, {
+            "model": "gemini-3.8-flash", "input": "THE PROMPT", "store": False,
+            "generation_config": {"thinking_level": "medium", "max_output_tokens": 16000},
+        })
+
+
+class Prices(unittest.TestCase):
+    def cost(self, name, day):
+        settings = json.loads((providers.ROOT / "judges.json").read_text("utf-8"))[name]
+        with mock.patch.dict(os.environ, {"KEY": "x"}), mock.patch.object(providers.RealJudge, "key_variable", "KEY"):
+            real = providers.RealJudge(name, settings)
+        usage = {"input_tokens": 1_000_000, "output_tokens": 1_000_000}
+        return real.cost({"time": f"{day}T00:00:00+00:00", "usage": usage})
+
+    def test_price_depends_on_the_day_of_the_answer(self):
+        self.assertAlmostEqual(self.cost("gemini-3.8-flash", "2026-12-31"), 0.75 + 3.75)
+        self.assertAlmostEqual(self.cost("gemini-3.8-flash", "2027-01-01"), 1.50 + 7.50)
+        self.assertAlmostEqual(self.cost("gemini-3.5-flash-lite", "2027-01-01"), 0.30 + 2.50)
+
+    def test_dearest_call(self):
+        settings = {"max_tokens": 16000, "usd_per_million": [{"from": "2026-01-01", "input": 1, "output": 5}]}
+        with mock.patch.dict(os.environ, {"KEY": "x"}), mock.patch.object(providers.RealJudge, "key_variable", "KEY"):
+            self.assertAlmostEqual(providers.RealJudge("x", settings).max_cost("p" * 1000), 0.001 + 0.08)
+
+    def test_no_price_is_an_error_not_zero(self):
+        with self.assertRaisesRegex(ValueError, "no price"):
+            self.cost("gemini-3.8-flash", "2026-11-30")
 
 
 class Env(unittest.TestCase):

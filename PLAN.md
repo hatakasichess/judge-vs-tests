@@ -77,8 +77,22 @@ The five answers are not five observations. They describe one solution, so every
 
 ## Judges in the pilot
 
-Claude Haiku 5.5 (Anthropic) and GPT-6 Luna (OpenAI): two families at the same list price. Both run at `medium` effort, which
-is the default of both. Neither is the strongest model of its family, so the pilot says nothing about stronger judges.
+| Judge | Role |
+|---|---|
+| Gemini 3.8 Flash (`gemini-3.8-flash`) | main |
+| Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) | cheaper second |
+
+- Both are from Google. The pilot therefore compares two tiers of one family, **not two families**, and what they have in common
+  may be special to Gemini.
+- The problems and solutions were written with Claude, so both judges are from another family than the author of the
+  code. The opposite case, Claude judging code by Claude, is not covered by the pilot.
+- Both run at `medium` thinking. That is the default of 3.8 Flash, but not of Flash-Lite, whose default is `minimal`. With
+  the defaults, a difference between the two could come from the setting and not from the model.
+- An answer is cut off at 16,000 tokens, thinking included. A cut-off answer counts as invalid.
+- Neither is Google's strongest model, so the pilot says nothing about stronger judges.
+
+Claude Haiku 5.5 and GPT-6 Luna are also supported (`judges.json`), but are not part of the pilot. If they are run later, that goes to
+the change log.
 
 ## Metrics
 

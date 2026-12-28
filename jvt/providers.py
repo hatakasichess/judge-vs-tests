@@ -1,6 +1,7 @@
 """Real judges. The SDKs are imported only here, so that reports and tests work without them."""
 from __future__ import annotations
 
+import datetime
 import json
 import os
 from pathlib import Path
@@ -30,12 +31,27 @@ class RealJudge:
         if not os.environ.get(self.key_variable):
             raise SystemExit(f"{self.key_variable} is empty. Put the key in .env (see .env.example).")
 
-    def cost(self, usage: dict) -> float:
-        """US dollars at the list prices in judges.json. Ignores cache discounts."""
+    def cost(self, record: dict) -> float:
+        """US dollars for one stored answer, at the list price on its day (UTC). Ignores cache discounts.
+
+        Thinking tokens are part of `output_tokens` for every provider.
+        """
+        price = self.price(record["time"][:10])
+        usage = record["usage"]
         return (
-            usage.get("input_tokens", 0) * self.settings["usd_per_million_input"]
-            + usage.get("output_tokens", 0) * self.settings["usd_per_million_output"]
+            usage.get("input_tokens", 0) * price["input"] + usage.get("output_tokens", 0) * price["output"]
         ) / 1_000_000
+
+    def max_cost(self, prompt: str) -> float:
+        """The most that one call can cost now: a token per byte of the prompt, and the longest allowed answer."""
+        price = self.price(datetime.datetime.now(datetime.timezone.utc).date().isoformat())
+        return (len(prompt.encode("utf-8")) * price["input"] + self.settings["max_tokens"] * price["output"]) / 1_000_000
+
+    def price(self, day: str) -> dict:
+        prices = [price for price in self.settings["usd_per_million"] if price["from"] <= day]
+        if not prices:
+            raise ValueError(f"judges.json has no price of {self.name} for {day}")
+        return max(prices, key=lambda price: price["from"])
 
 
 class AnthropicJudge(RealJudge):
@@ -80,7 +96,39 @@ class OpenAIJudge(RealJudge):
         return Reply(response.output_text, response.model, raw["usage"] or {}, raw)
 
 
-PROVIDERS = {"anthropic": AnthropicJudge, "openai": OpenAIJudge}
+class GoogleJudge(RealJudge):
+    key_variable = "GEMINI_API_KEY"
+
+    def __init__(self, name: str, settings: dict):
+        super().__init__(name, settings)
+        from google import genai
+
+        # Passed by hand, because the SDK would prefer GOOGLE_API_KEY if that is set too.
+        self.client = genai.Client(api_key=os.environ[self.key_variable])
+
+    def ask(self, prompt: str, call: str) -> Reply:
+        response = self.client.interactions.create(
+            model=self.settings["model"],
+            input=prompt,
+            generation_config={
+                "thinking_level": self.settings["effort"],
+                "max_output_tokens": self.settings["max_tokens"],
+            },
+            store=False,
+        )
+        raw = response.model_dump(mode="json")
+        tokens = raw.get("usage") or {}
+        # Google counts thinking apart from the output, but charges it as output.
+        thinking = tokens.get("total_thought_tokens") or 0
+        usage = {
+            "input_tokens": tokens.get("total_input_tokens") or 0,
+            "output_tokens": (tokens.get("total_output_tokens") or 0) + thinking,
+            "thinking_tokens": thinking,
+        }
+        return Reply(response.output_text or "", raw.get("model") or self.settings["model"], usage, raw)
+
+
+PROVIDERS = {"anthropic": AnthropicJudge, "openai": OpenAIJudge, "google": GoogleJudge}
 
 
 def load_judge(name: str) -> RealJudge:

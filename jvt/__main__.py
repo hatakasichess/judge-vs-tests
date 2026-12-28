@@ -44,7 +44,7 @@ def ask_real_judge(arguments) -> None:
         output = [record["usage"].get("output_tokens", 0) for record in records]
         expected = arguments.repeats * len(rubrics) * sum(len(p.solutions) for p in problems)
         print(f"{judge.name}: {len(records)} of {expected} answers stored, "
-              f"about ${sum(judge.cost(record['usage']) for record in records):.4f} in total, "
+              f"about ${sum(judge.cost(record) for record in records):.4f} in total, "
               f"{sum(output) / max(1, len(output)):.0f} output tokens per answer")
 
 
@@ -68,7 +68,7 @@ def main() -> None:
     demo_parser.add_argument("--repeats", type=int, default=5)
     judge_parser = commands.add_parser("judge", help="ask a real judge from judges.json; this costs money")
     judge_parser.add_argument("name")
-    judge_parser.add_argument("--max-usd", type=float, required=True, help="start no new call once this much is spent")
+    judge_parser.add_argument("--max-usd", type=float, required=True, help="never spend more than this on the judge in total")
     judge_parser.add_argument("--max-calls", type=int, help="stop after this many new answers")
     judge_parser.add_argument("--repeats", type=int, default=5)
     judge_parser.add_argument("--workers", type=int, default=4, help="calls at the same time")

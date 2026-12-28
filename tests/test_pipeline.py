@@ -93,11 +93,18 @@ class Collect(unittest.TestCase):
     def test_budget_stops_new_calls_and_counts_stored_answers(self):
         with tempfile.TemporaryDirectory() as name:
             scripted = ScriptedJudge(lambda prompt: answer("accept"))
-            scripted.cost = lambda usage: 1.0
+            scripted.cost = scripted.max_cost = lambda _: 1.0
             self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=3), 3)
             self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=5), 2)
             self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=5), 0)
             self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_calls=4), 4)
+
+    def test_budget_holds_with_calls_at_the_same_time(self):
+        with tempfile.TemporaryDirectory() as name:
+            scripted = ScriptedJudge(lambda prompt: answer("accept"))
+            scripted.cost, scripted.max_cost = lambda record: 1.0, lambda prompt: 3.0
+            # Cheaper than feared, so calls go on until one more long answer would not fit: 1 * 8 + 3 > 10.
+            self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=10, workers=4), 8)
 
     def test_answers_before_an_error_are_kept(self):
         def decide(prompt):

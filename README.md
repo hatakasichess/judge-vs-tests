@@ -22,15 +22,16 @@ Every problem has five solutions: correct, correct but ugly, plainly wrong, subt
 For each wrong one, `labels.json` names the defect and exactly which tests must fail. The label counts only if exactly those
 tests fail.
 
-Real judges are listed in `judges.json`. Asking them costs money: copy `.env.example` to `.env`, add your keys, and
+Real judges are listed in `judges.json`. Asking them costs money: copy `.env.example` to `.env`, add the key of the
+judge you want (one is enough), and
 
 ```
 pip install -r requirements.txt
-python -m jvt judge claude-haiku-5.5 --max-usd 1
+python -m jvt judge gemini-3.5-flash-lite --max-usd 2
 ```
 
-Every answer is stored as soon as it arrives, so a stopped run continues where it ended. No new call starts once the limit is
-reached.
+Every answer is stored as soon as it arrives, so a stopped run continues where it ended. The limit counts thinking
+tokens and the calls that are still running, at the list prices in `judges.json`.
 
 `labels.json` contains the answers. Do not show it to a model that you want to test.
 
