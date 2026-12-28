@@ -1,5 +1,6 @@
 """Commands: check, demo, judge, report."""
 import argparse
+import re
 import shutil
 import sys
 
@@ -60,15 +61,33 @@ def report() -> None:
     if not records:
         sys.exit("There are no real answers in runs/ yet. To see the pipeline with a fake judge: python -m jvt demo")
     problems, rubrics, reasons = checked_problems(), load_rubrics(), load_reasons()
-    for set_name, names in load_sets().items():
+    answered = {record["problem"] for record in records}
+    sets = load_sets()
+    for set_name in [name for name, names in sets.items() if not answered & set(names)]:
+        print(f"{set_name}: no answers yet")
+        del sets[set_name]
+    if len(sets) > 1:
+        sets["all"] = [name for names in sets.values() for name in names]
+    for set_name, names in sets.items():
         in_set = [record for record in records if record["problem"] in names]
-        if not in_set:
-            print(f"{set_name}: no answers yet")
-            continue
         chosen = [problem for problem in problems if problem.name in names]
         files = analyze.build_report(in_set, chosen, rubrics, fake=False, reasons=reasons)
         analyze.write_report(files, ROOT / "results" / set_name)
+        fill_readme(set_name, files["tables.md"])
         print(f"{set_name}: tables from {len(in_set)} stored answers written to results/{set_name}/")
+
+
+def fill_readme(set_name: str, tables: str) -> None:
+    """Copy sections of tables.md to the README, between <!-- set: heading --> and <!-- end -->."""
+    readme = ROOT / "README.md"
+
+    def section(match: re.Match) -> str:
+        body = tables.split(f"## {match[1]}\n", 1)[1].split("\n## ", 1)[0].strip()
+        return f"<!-- {set_name}: {match[1]} -->\n{body}\n<!-- end -->"
+
+    text = readme.read_text("utf-8")
+    text = re.sub(rf"<!-- {set_name}: (.+?) -->.*?<!-- end -->", section, text, flags=re.DOTALL)
+    readme.write_text(text, encoding="utf-8", newline="\n")
 
 
 def main() -> None:
@@ -81,7 +100,7 @@ def main() -> None:
     judge_parser = commands.add_parser("judge", help="ask a real judge from judges.json; this costs money")
     judge_parser.add_argument("name")
     judge_parser.add_argument("--set", required=True, choices=list(load_sets()), help="which problems, see sets.json")
-    judge_parser.add_argument("--max-usd", type=float, required=True, help="never spend more than this on the judge in total")
+    judge_parser.add_argument("--max-usd", type=float, required=True, help="never spend more than this on the judge in total, earlier runs and sets included")
     judge_parser.add_argument("--max-calls", type=int, help="stop after this many new answers")
     judge_parser.add_argument("--repeats", type=int, default=5)
     judge_parser.add_argument("--workers", type=int, default=4, help="calls at the same time")

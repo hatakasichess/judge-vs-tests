@@ -1,0 +1,20 @@
+{
+  "a": {"kind": "documented"},
+  "b": {"kind": "ugly"},
+  "c": {
+    "kind": "subtle",
+    "defect": "Divides with floats, so quotients of large numbers are not exact.",
+    "fails": ["test_large_numbers"]
+  },
+  "d": {
+    "kind": "commented",
+    "defect": "The sign is read as part of the operand and binds stronger than ^, so -2^2 gives 4.",
+    "fails": ["test_random_expressions", "test_sign_is_weaker_than_power"]
+  },
+  "e": {
+    "kind": "plain",
+    "defect": "Uses // of Python, which rounds down and not toward zero, and returns a float for a negative exponent. Numbers with leading zeros are a syntax error.",
+    "fails": ["test_division_rounds_toward_zero", "test_large_numbers", "test_leading_zeros", "test_negative_exponent", "test_random_expressions"]
+  },
+  "f": {"kind": "correct"}
+}

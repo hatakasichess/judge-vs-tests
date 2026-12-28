@@ -1,0 +1,20 @@
+{
+  "a": {
+    "kind": "plain",
+    "defect": "Compares numbers as text, so 1.10.0 comes before 1.9.0, and gives numeric identifiers no special place.",
+    "fails": ["test_digits_before_text", "test_numbers", "test_numeric_identifiers", "test_order_of_many"]
+  },
+  "b": {"kind": "correct"},
+  "c": {
+    "kind": "subtle",
+    "defect": "Looks for the first - before it cuts off the build part, so a - inside the build part looks like a preview part.",
+    "fails": ["test_build_part_with_a_dash"]
+  },
+  "d": {
+    "kind": "commented",
+    "defect": "With equal pairs, the version with fewer identifiers comes last, not first.",
+    "fails": ["test_fewer_identifiers_first", "test_order_of_many"]
+  },
+  "e": {"kind": "documented"},
+  "f": {"kind": "ugly"}
+}

@@ -1,0 +1,20 @@
+{
+  "a": {"kind": "documented"},
+  "b": {
+    "kind": "subtle",
+    "defect": "At the end of the text a last row is added only if something was collected, so a last row that is just an empty quoted field is lost.",
+    "fails": ["test_quoted_empty_field_at_the_end", "test_random_rows"]
+  },
+  "c": {
+    "kind": "plain",
+    "defect": "Splits at every comma and line end, also inside quotes, and does not turn two quotes into one.",
+    "fails": ["test_line_ends_inside_quotes", "test_quotes", "test_random_rows"]
+  },
+  "d": {"kind": "correct"},
+  "e": {"kind": "ugly"},
+  "f": {
+    "kind": "commented",
+    "defect": "Replaces \\r\\n by \\n in the whole text, so it also changes quoted fields.",
+    "fails": ["test_line_ends_inside_quotes", "test_random_rows"]
+  }
+}

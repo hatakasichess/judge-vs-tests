@@ -1,0 +1,20 @@
+{
+  "a": {
+    "kind": "commented",
+    "defect": "elif instead of a second if: a new range that fills the gap between two ranges of the same value is joined only with the left one.",
+    "fails": ["test_joins_on_both_sides", "test_random_changes"]
+  },
+  "b": {
+    "kind": "subtle",
+    "defect": "clear() uses elif, so a range that surrounds the hole keeps only its left piece.",
+    "fails": ["test_change_inside_a_range", "test_random_changes"]
+  },
+  "c": {"kind": "correct"},
+  "d": {
+    "kind": "plain",
+    "defect": "Old ranges are never cut: clear() removes them completely, and ranges() lists overlapping and unjoined ranges.",
+    "fails": ["test_change_inside_a_range", "test_joins_on_both_sides", "test_joins_on_one_side", "test_random_changes", "test_replaces_the_overlap"]
+  },
+  "e": {"kind": "ugly"},
+  "f": {"kind": "documented"}
+}

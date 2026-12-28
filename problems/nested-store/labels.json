@@ -1,0 +1,20 @@
+{
+  "a": {"kind": "ugly"},
+  "b": {
+    "kind": "subtle",
+    "defect": "commit() lets the inner undo values replace the outer ones, so an outer rollback restores a value from inside the outer transaction.",
+    "fails": ["test_outer_rollback_of_a_key_changed_twice", "test_random_calls"]
+  },
+  "c": {
+    "kind": "commented",
+    "defect": "commit() drops the mark for a deleted key also when the layer below is a transaction, so the old value from further down appears again.",
+    "fails": ["test_inner_delete_is_kept", "test_random_calls"]
+  },
+  "d": {"kind": "documented"},
+  "e": {"kind": "correct"},
+  "f": {
+    "kind": "plain",
+    "defect": "commit() closes all open transactions, not only the innermost one.",
+    "fails": ["test_inner_delete_is_kept", "test_outer_rollback_after_inner_commit", "test_outer_rollback_of_a_key_changed_twice", "test_random_calls"]
+  }
+}

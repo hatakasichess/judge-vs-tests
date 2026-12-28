@@ -1,0 +1,20 @@
+{
+  "a": {
+    "kind": "subtle",
+    "defect": "put() counts expired entries, so a living entry can be removed while an expired one that was used later stays.",
+    "fails": ["test_expired_entries_take_no_space", "test_random_calls"]
+  },
+  "b": {
+    "kind": "plain",
+    "defect": "Removes the entry that was stored longest ago, not the one used longest ago, and lets entries live one unit too long.",
+    "fails": ["test_get_counts_as_use", "test_life_ends_exactly", "test_random_calls"]
+  },
+  "c": {"kind": "documented"},
+  "d": {"kind": "ugly"},
+  "e": {"kind": "correct"},
+  "f": {
+    "kind": "commented",
+    "defect": "Assigning to an existing key of an OrderedDict does not move it to the end, so replacing a value does not count as a use.",
+    "fails": ["test_random_calls", "test_replacing_counts_as_use"]
+  }
+}

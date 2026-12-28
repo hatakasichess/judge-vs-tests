@@ -1,0 +1,20 @@
+{
+  "a": {
+    "kind": "subtle",
+    "defect": "Awaits the shared task directly, so cancelling one caller cancels the load and all other callers.",
+    "fails": ["test_cancelled_caller_does_not_disturb", "test_load_goes_on_without_callers", "test_random_order"]
+  },
+  "b": {
+    "kind": "commented",
+    "defect": "The finished task is removed only after a result. After an exception it stays, and every later get raises the old exception.",
+    "fails": ["test_new_load_after_exception", "test_random_order"]
+  },
+  "c": {"kind": "correct"},
+  "d": {"kind": "documented"},
+  "e": {
+    "kind": "plain",
+    "defect": "Keeps results forever, and callers at the same time each start a load.",
+    "fails": ["test_cancelled_caller_does_not_disturb", "test_exception_reaches_every_caller", "test_load_goes_on_without_callers", "test_new_load_after_result", "test_one_load_for_many_callers", "test_random_order"]
+  },
+  "f": {"kind": "ugly"}
+}
