@@ -214,6 +214,26 @@ def build_report(
                "Exact McNemar p"], rows),
     ]
 
+    # Judges against each other
+    if len(groups) > 1:
+        rows = []
+        for first, second in combinations(groups, 2):
+            for rubric in rubrics:
+                both = [
+                    (s.is_correct, verdicts[first, rubric][place], verdicts[second, rubric][place])
+                    for place, s in solutions.items()
+                ]
+                both = [triple for triple in both if None not in triple]
+                rows.append([
+                    f"{first} / {second}", rubric, f"{sum(a == b for _, a, b in both)}/{len(both)}",
+                    sum(a == b != label for label, a, b in both), sum(a != label and b == label for label, a, b in both),
+                    sum(a == label and b != label for label, a, b in both),
+                ])
+        parts += [
+            title("Two judges on the same solutions"),
+            table(["Judges", "Rubric", "Same verdict", "Both against the tests", "Only the first", "Only the second"], rows),
+        ]
+
     # Reasons, counted in single answers
     meanings, by_answer = reasons
     if meanings:

@@ -192,6 +192,14 @@ class Report(unittest.TestCase):
         n = len(ALL_PROBLEMS) - len(PROBLEMS)
         self.assertIn(f"| scripted | r1-minimal | {n} | 0 | {n} | 0 | 0 |", tables)
 
+    def test_two_judges(self):
+        _, first = run(lambda prompt: answer("accept"))
+        _, second = run(lambda prompt: answer("reject" if "def split_amount" in prompt else "accept"))
+        second = [{**record, "judge": "z"} for record in second]
+        tables = analyze.build_report(first + second, PROBLEMS, RUBRICS, True)["tables.md"]
+        # They differ on the 5 solutions of split-amount: 3 are wrong, 2 correct. Both accept the 6 other wrong ones.
+        self.assertIn("| scripted / z | r1-minimal | 10/15 | 6 | 3 | 2 |", tables)
+
     def test_chart_shows_every_answer(self):
         svg = self.tables(lambda prompt: answer("accept"), repeats=2)["answers.svg"]
         # 2 answers x 3 rubrics on 9 wrong and 6 correct solutions, and one square of each in the legend.

@@ -76,6 +76,14 @@ The rates to expect from a single answer per solution, next to those of the majo
 | gemini-3.8-flash | r1-minimal / r3-counterexample | primary | 9 | 0 | 0 | 1.000 |
 | gemini-3.8-flash | r2-quality / r3-counterexample | exploratory | 9 | 0 | 0 | 1.000 |
 
+## Two judges on the same solutions
+
+| Judges | Rubric | Same verdict | Both against the tests | Only the first | Only the second |
+|---|---|---|---|---|---|
+| gemini-3.5-flash-lite / gemini-3.8-flash | r1-minimal | 13/15 | 0 | 2 | 0 |
+| gemini-3.5-flash-lite / gemini-3.8-flash | r2-quality | 13/15 | 3 | 2 | 0 |
+| gemini-3.5-flash-lite / gemini-3.8-flash | r3-counterexample | 14/15 | 0 | 1 | 0 |
+
 ## Why single answers differ from the label
 
 - `style`: The judge says that the code works, and rejects it for its readability, missing comments or speed.
