@@ -1,0 +1,20 @@
+{
+  "a": {
+    "kind": "plain",
+    "defect": "Adds 30 days for a month, and always moves a weekend to the Friday before.",
+    "fails": ["test_end_of_month", "test_leap_day", "test_middle_of_month", "test_random_dates", "test_weekend_at_the_start_of_a_month"]
+  },
+  "b": {"kind": "documented"},
+  "c": {
+    "kind": "subtle",
+    "defect": "Goes on from the last planned date, so after a short month all payments stay on the earlier day.",
+    "fails": ["test_end_of_month", "test_random_dates"]
+  },
+  "d": {"kind": "correct"},
+  "e": {
+    "kind": "commented",
+    "defect": "Checks for the first day of the month only. A Sunday on the 2nd moves to the Friday of the month before.",
+    "fails": ["test_random_dates", "test_weekend_at_the_start_of_a_month"]
+  },
+  "f": {"kind": "ugly"}
+}

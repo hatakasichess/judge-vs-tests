@@ -1,4 +1,9 @@
 {
-  "pilot": ["free-slots", "seat-pool", "split-amount"],
-  "main": ["csv-text", "expression", "nested-store", "range-map", "shared-load", "ttl-cache", "version-order"]
+  "pilot": [
+    "free-slots", "seat-pool", "split-amount"
+  ],
+  "main": [
+    "csv-text", "expression", "monthly-dates", "nested-store", "range-map", "shared-load", "ttl-cache",
+    "version-order"
+  ]
 }
