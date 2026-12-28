@@ -24,7 +24,7 @@ def demo(repeats: int) -> None:
     if folder.exists():
         shutil.rmtree(folder)
     new = collect(judge, problems, rubrics, repeats, folder)
-    print(f"FAKE judge: {new} random answers stored in {folder.relative_to(ROOT)}")
+    print(f"FAKE judge: {new} random answers stored in {folder}")
     files = analyze.build_report(read_answers(folder), problems, rubrics, fake=True)
     analyze.write_report(files, folder)
     print(files["tables.md"])

@@ -35,7 +35,7 @@ python -m jvt demo      # the whole pipeline with the FAKE judge; the numbers ar
 python -m jvt report    # rebuild every table from the stored answers of real judges (none yet)
 ```
 
-`demo` writes to `fake-output/`, which is not in the repository. Everything in it is marked as fake, and `report` refuses fake
+`demo` writes to `fake-output/`, which is not in the repository. Set `JVT_TEMP` to put that folder somewhere else. Everything in it is marked as fake, and `report` refuses fake
 answers.
 
 ## How it was built

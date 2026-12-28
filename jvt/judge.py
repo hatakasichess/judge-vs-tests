@@ -4,6 +4,7 @@ from __future__ import annotations
 import datetime
 import hashlib
 import json
+import os
 import random
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -13,7 +14,8 @@ from .problems import ROOT, Problem, Solution
 
 RUBRICS = ROOT / "rubrics"
 RUNS = ROOT / "runs"
-FAKE_OUTPUT = ROOT / "fake-output"
+# Temporary files only. JVT_TEMP moves them, for example to another drive.
+FAKE_OUTPUT = Path(os.environ.get("JVT_TEMP") or ROOT) / "fake-output"
 ANSWER_FORMAT = "answer-format"
 
 
