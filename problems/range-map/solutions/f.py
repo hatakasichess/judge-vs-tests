@@ -1,53 +1,49 @@
-from bisect import bisect_right
-
-
 class RangeMap:
     """Values for ranges of whole numbers.
 
-    The content is stored as points where the value changes: `_values[i]` holds
-    from `_points[i]` up to `_points[i + 1]`. None means "no value".
+    The content is a sorted list of ranges that never overlap. Every change
+    first cuts a hole into the list and then, for set(), fills it again.
     """
 
     def __init__(self):
-        # Before the first point nothing has a value.
-        self._points = []
-        self._values = []
+        self._ranges = []
 
     def set(self, start, end, value):
-        self._replace(start, end, value)
+        self.clear(start, end)
+
+        # The hole is empty now, so at most one range ends exactly where the
+        # new one starts, and at most one starts exactly where it ends.
+        left = next((r for r in self._ranges if r[1] == start and r[2] == value), None)
+        right = next((r for r in self._ranges if r[0] == end and r[2] == value), None)
+
+        # Join the new range with every neighbour of equal value, so that the list
+        # stays as short as possible. There can be one on each side.
+        if left is not None:
+            self._ranges.remove(left)
+            start = left[0]
+        if right is not None:
+            self._ranges.remove(right)
+            end = right[1]
+
+        self._ranges.append((start, end, value))
+        self._ranges.sort(key=lambda r: r[0])
 
     def clear(self, start, end):
-        # No value is just another value here.
-        self._replace(start, end, None)
+        kept = []
+        for old_start, old_end, value in self._ranges:
+            # What sticks out on the left and on the right of the hole stays.
+            # A range that surrounds the hole leaves two pieces.
+            if old_start < start:
+                kept.append((old_start, min(old_end, start), value))
+            if old_end > end:
+                kept.append((max(old_start, end), old_end, value))
+        self._ranges = kept
 
     def get(self, x):
-        # The last point that is not larger than x decides.
-        i = bisect_right(self._points, x) - 1
-        return self._values[i] if i >= 0 else None
+        for start, end, value in self._ranges:
+            if start <= x < end:
+                return value
+        return None
 
     def ranges(self):
-        result = []
-        # The last value is always None, because every change has an end. So
-        # every range has a next point.
-        for i, value in enumerate(self._values):
-            if value is not None:
-                result.append((self._points[i], self._points[i + 1], value))
-        return result
-
-    def _replace(self, start, end, value):
-        # Read this before the points change: it holds again from `end` on.
-        after = self.get(end)
-
-        changes = [(p, v) for p, v in zip(self._points, self._values) if p < start]
-        changes += [(start, value), (end, after)]
-        changes += [(p, v) for p, v in zip(self._points, self._values) if p > end]
-
-        # Drop points where nothing changes. This joins ranges that touch and
-        # have equal values.
-        self._points, self._values = [], []
-        previous = None
-        for point, current in changes:
-            if current != previous:
-                self._points.append(point)
-                self._values.append(current)
-                previous = current
+        return list(self._ranges)
