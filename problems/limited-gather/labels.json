@@ -1,0 +1,20 @@
+{
+  "a": {"kind": "ugly"},
+  "b": {
+    "kind": "commented",
+    "defect": "Cancels the running jobs, but does not wait until they have ended.",
+    "fails": ["test_run_all_is_cancelled", "test_waits_for_cancelled_jobs"]
+  },
+  "c": {
+    "kind": "subtle",
+    "defect": "If another job ends at the same moment as the one that raises, its worker still starts a new job.",
+    "fails": ["test_exception_and_end_at_the_same_moment"]
+  },
+  "d": {
+    "kind": "plain",
+    "defect": "After an exception the other jobs simply go on, and new ones start. If it is cancelled itself, it does not wait for all jobs.",
+    "fails": ["test_exception_and_end_at_the_same_moment", "test_exception_cancels_the_others", "test_run_all_is_cancelled", "test_waits_for_cancelled_jobs"]
+  },
+  "e": {"kind": "documented"},
+  "f": {"kind": "correct"}
+}
