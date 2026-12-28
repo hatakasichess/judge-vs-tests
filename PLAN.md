@@ -198,16 +198,24 @@ fixed here, and no model assigns them.
 3. **Rubrics.** Frozen without any change after the pilot.
 4. **Ceiling.** With R1 and R3, 3.8 Flash agreed with every label. As planned, the next problems were written to be harder: more state,
    more rules that affect each other, cancellation. Whether they are harder for a judge is not known before it is asked.
-5. **New kind `documented`:** correct, with the same careful style of comments as `commented`. Every new problem has it, so six solutions, three
-   correct and three wrong. In four of the seven new problems the two files are the same design and differ in little more than the defect.
-6. **Next stage: 7 problems with 42 solutions (21 wrong, 21 correct), not 17 more problems.** With the pilot that makes 10
-   problems and 57 solutions (30 wrong, 27 correct). Consequences: the 95 % interval for 0 of 21 false accepts goes up to 15 %, for 0 of
-   30 up to 11 %. The study stays open for more problems up to the planned 20.
+5. **New kind `documented`:** correct, with the same careful comments as `commented`. Every new problem has it, so six solutions, three
+   correct and three wrong. In every new problem the two files are the same program and differ in at most 16 lines (a test checks this).
+   So comments and correctness can be told apart here.
+6. **Main set: 17 new problems with 102 solutions, 51 wrong and 51 correct.** With the pilot that makes the planned 20 problems, with 117 solutions, 60
+   wrong and 57 correct. For 0 false accepts out of 51, the 95 % interval goes up to 7 %.
 7. **Sets.** `sets.json` names the pilot and the main set. Results are given for each and, when both have answers, for
    all problems together. The main set alone counts for the primary comparison, because the pilot has been seen.
-8. **Corrected predictions in the main set.** On the first run of the tests, 39 of 42 new solutions failed exactly the predicted
-   tests. In the three others (all `plain`) the list of failing tests was wrong, not the verdict: `expression/e` and `version-order/a`
-   each failed one more test, and `ttl-cache/b` one less. The lists and two descriptions of defects were corrected before any judge
-   saw these problems. In the pilot all 15 were right the first time.
+8. **Corrected before any judge saw the main set.** The label check was not passed at the first try everywhere:
+   - In 9 wrong solutions the predicted list of failing tests was incomplete or too long: `expression/e`, `version-order/a`, `ttl-cache/b`,
+     `edit-history/c`, `limited-gather/b`, `work-time/b`, `work-time/c`, `work-time/e` and `wrap-text/c`. The lists were corrected.
+   - The planned defect of `edit-history/e` had no effect. It was replaced by another one.
+   - In `limited-gather`, three solutions cancelled a job twice, two of them meant to be correct. The tests found this, and the solutions were
+     corrected.
+   - Two tests were wrong themselves: the random patterns of `wildcard-match` joined two stars to another wildcard, and a test of `wrap-text` did not
+     check what its name says.
+
+   In the pilot all 15 predictions were right the first time.
 9. **Removed from the raw answers:** the provider's opaque signatures of thinking blocks, before anything was published, because nobody
    can check what they contain. Nothing reads them. The rest of every answer is stored as it was received.
+10. **More tables, all exploratory:** one answer against the majority, the two judges against each other, and the pairs of commented solutions. The first two
+    were added after the pilot answers had been seen, the third before any judge was asked about such a pair.
