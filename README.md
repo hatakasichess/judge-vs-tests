@@ -207,13 +207,13 @@ All tables are in [results/pilot/tables.md](results/pilot/tables.md), and the ra
 - **Two judges, both from Google,** and neither is its strongest model. The numbers say nothing about other models.
 - **The bugs are too easy for 3.8 Flash.** It made so few mistakes that rubrics cannot be compared by them. For Flash-Lite only a large difference between
   rubrics could have been found with 51 wrong solutions.
-- The solutions, the bugs and the labels were made by Claude for this study. Real pull requests are longer and have no full statement, and
+- The solutions, the bugs and the labels were generated with a language model for this study. Real pull requests are longer and have no full statement, and
   their bugs are not chosen by anyone. The rates describe this set only.
 - Six solutions share a problem (five in the pilot), so the Wilson intervals are probably too narrow.
 - The run of 3.8 Flash stopped at its spending limit. Most solutions have 4 answers per rubric instead of 5, so ties are possible. The rules for that were
   written down after the run, but before its verdicts were looked at.
 - At least four labels are doubtful, see above. How many gaps nobody has noticed is unknown.
-- The reasons were assigned by Claude and not checked by a person. Whether an answer names the broken rule or only praises the code in general is sometimes a close call.
+- The reasons were assigned with a language model and not checked by a person. Whether an answer names the broken rule or only praises the code in general is sometimes a close call.
 - The judges ran on different access tiers. 3.8 Flash ran on a paid account, except for a few pilot answers. Flash-Lite ran on Google's free tier in the pilot. In the main set 723 of
   its answers came through the free tier and 807 through the paid one, to save time. It accepted wrong code in 12 % of the free answers and in 12 % of the
   paid ones. That is no sign of a difference, but this was not a test.
@@ -269,18 +269,12 @@ At list prices the pilot cost about $2.05 for 3.8 Flash and $0.83 for Flash-Lite
 $17.90 for 1235 answers, or 1.4 cents each. `estimate` had said $14 for all 1530: harder problems need more thinking. Flash-Lite cost $6.73 for 1530 answers, or 0.4 cents each. Of that,
 $3.53 were really paid, the rest ran on the free tier.
 
-## How it was built
+## How far the labels can be trusted
 
-Almost everything was made by a coding agent, Claude Code with Claude Opus 5.6: the plan, the problems, the solutions, the bugs, the tests, the
-rubrics, the code, the reasons for the disagreements and this text. The author set the question and the rules of the study, chose
-the judges, and decided on every paid run. The plan expected the author to read the disagreements. That was changed after the pilot, see
-the change log.
-
-So no person has checked the labels or the reasons. The judges found gaps behind four labels. What speaks for the labels: for every wrong solution, the tests that must
+No person has checked the labels or the reasons. The judges found gaps behind four labels. What speaks for the labels: for every wrong solution, the tests that must
 fail were written down before the tests ran (what had to be corrected afterwards is in the change log), and most problems are also tested against a second, slower implementation.
 
-Claude wrote the solutions, so a Claude model as judge would be grading code from its own family. That is why the pilot used
-judges from another one.
+The judges come from another model family than the solutions, so no judge grades code from its own family. See [PLAN.md](PLAN.md).
 
 ## License
 
