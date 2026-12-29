@@ -273,3 +273,11 @@ the program says that it waits.
 - Flash-Lite would then have answers from **two access tiers**. The reason is time only. Every new answer is stored with the name of its key variable. The first 231 answers
   of the main set do not have that name; all of them came through the free key.
 - The tiers are mixed up with the repeats: the early ones are free, the later ones paid. Whether the tier matters can therefore not be separated from chance between repeats.
+
+**29 December 2026, after the run of Flash-Lite, before looking at any of its verdicts on the main set.** All 1530 answers are there: 5 for every solution and
+rubric.
+
+- The author agreed to the paid end. 723 answers came through the free key (repeats 1 and 2, and 111 of repeat 3) and 807 through the paid one (the rest of repeat 3, and
+  repeats 4 and 5). At list prices the paid part cost $3.53 and the free part would have cost $3.21.
+- One answer, `expression/b` with R3, repeat 5, is empty: the provider reported an error of the model (`malformed_tool_call`). It is stored and counts as invalid. It was not asked for again.
+- No answer was cut off.
