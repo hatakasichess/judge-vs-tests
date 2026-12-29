@@ -44,6 +44,7 @@ class RealJudge:
     def __init__(self, name: str, settings: dict):
         self.name = name
         self.settings = settings
+        self.key_name = self.key_variable
         if not os.environ.get(self.key_variable):
             raise SystemExit(f"{self.key_variable} is empty. Put the key in .env (see .env.example).")
 
@@ -173,4 +174,6 @@ def load_judge(name: str, key_variable: str | None = None) -> RealJudge:
     if not key:
         raise SystemExit(f"{key_variable} is empty. Put the key in .env (see .env.example).")
     os.environ[provider.key_variable] = key
-    return provider(name, settings)
+    judge = provider(name, settings)
+    judge.key_name = key_variable
+    return judge

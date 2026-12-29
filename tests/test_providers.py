@@ -117,6 +117,15 @@ class Providers(unittest.TestCase):
             providers.load_judge("gemini-3.5-flash-lite").ask("THE PROMPT", call="x")
         self.assertEqual((caught.exception.seconds, len(self.server.requests)), (3380, 1))
 
+    def test_the_name_of_the_key_is_kept_and_not_the_key(self):
+        with mock.patch.dict(os.environ, {"GEMINI_FREE_API_KEY": "free-value"}):
+            free = providers.load_judge("gemini-3.5-flash-lite", "GEMINI_FREE_API_KEY")
+            free.ask("THE PROMPT", call="x")
+        self.assertEqual((free.key_name, self.server.google_key), ("GEMINI_FREE_API_KEY", "free-value"))
+
+    def test_the_usual_key_has_its_name(self):
+        self.assertEqual(providers.load_judge("gemini-3.5-flash-lite").key_name, "GEMINI_API_KEY")
+
     def test_google(self):
         # 1000 input, and 100 + 1900 thinking tokens at the output price.
         path, body = self.ask("gemini-3.8-flash", cost=0.00075 + 0.0075)

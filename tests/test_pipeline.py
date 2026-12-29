@@ -125,6 +125,19 @@ class Collect(unittest.TestCase):
             # Cheaper than feared, so calls go on until one more long answer would not fit: 1 * 8 + 3 > 10.
             self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=10, workers=4), 8)
 
+    def test_budget_of_one_key_ignores_answers_from_another(self):
+        with tempfile.TemporaryDirectory() as name:
+            scripted = ScriptedJudge(lambda prompt: answer("accept"))
+            scripted.cost = scripted.max_cost = lambda _: 1.0
+            scripted.key_name = "FREE"
+            self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_calls=7), 7)
+            scripted.key_name = "PAID"
+            for expected in (3, 0):  # A second run gets no fresh budget.
+                self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=30, max_usd_key=3), expected)
+            keys = [record["key"] for record in judge.read_answers(Path(name))]
+            self.assertEqual(keys, ["FREE"] * 7 + ["PAID"] * 3)
+            self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), max_usd=11, max_usd_key=9), 1)
+
     def test_calls_a_minute(self):
         with tempfile.TemporaryDirectory() as name, mock.patch.object(judge.time, "sleep") as sleep, \
                 mock.patch.object(judge.time, "monotonic", return_value=100.0):

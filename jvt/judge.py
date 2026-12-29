@@ -153,6 +153,7 @@ def collect(
     *,
     max_calls: int | None = None,
     max_usd: float | None = None,
+    max_usd_key: float | None = None,
     workers: int = 1,
     per_minute: float | None = None,
     last_day: str | None = None,
@@ -162,6 +163,7 @@ def collect(
     A stopped run can be started again: stored answers are never asked for twice or overwritten. A call starts
     only if the stored answers, the running calls and this call together stay within `max_usd` even when every one of them
     is as long as it can be. No call starts after `last_day` (UTC), for example because the price goes up then.
+    `max_usd_key` is the same limit for the answers that came through the judge's present key, also in earlier runs.
     If the provider's rate limit is reached, it says so, waits and asks the refused calls again.
     """
     folder.mkdir(parents=True, exist_ok=True)
@@ -170,6 +172,10 @@ def collect(
     cost = getattr(judge, "cost", lambda record: 0.0)
     max_cost = getattr(judge, "max_cost", lambda prompt: 0.0)
     spent = sum(cost(record) for record in records)
+    key_name = getattr(judge, "key_name", None)
+    if max_usd_key is not None and key_name is None:
+        raise ValueError("max_usd_key needs a judge with a key")
+    spent_key = sum(cost(record) for record in records if key_name is not None and record.get("key") == key_name)
     # One repeat of everything before the next repeat, so that a stopped run is still balanced.
     waiting = [
         (solution, rubric, repeat, build_prompt(instructions, problem.spec, solution.code))
@@ -198,6 +204,8 @@ def collect(
                 reserved = sum(max_cost(call[-1]) for call in running.values())
                 if max_usd is not None and spent + reserved + max_cost(prompt) > max_usd:
                     break
+                if max_usd_key is not None and spent_key + reserved + max_cost(prompt) > max_usd_key:
+                    break
                 if per_minute is not None:
                     time.sleep(max(0.0, next_start - time.monotonic()))
                     next_start = time.monotonic() + 60 / per_minute
@@ -221,6 +229,7 @@ def collect(
                 file.write(json.dumps(record, ensure_ascii=False) + "\n")
                 file.flush()
                 spent += cost(record)
+                spent_key += cost(record)
                 new, waits = new + 1, 0
                 if new % 50 == 0:
                     print(f"{new} new answers, {len(waiting) + len(running)} to go", flush=True)
@@ -235,6 +244,8 @@ def _record(judge: Judge, solution: Solution, rubric: str, repeat: int, prompt: 
         "judge": judge.name,
         "model": reply.model,
         "settings": getattr(judge, "settings", {}),
+        # Only the name of the variable in .env, never the key. It tells which access tier an answer came from.
+        "key": getattr(judge, "key_name", None),
         "problem": solution.problem,
         "solution": solution.name,
         "rubric": rubric,

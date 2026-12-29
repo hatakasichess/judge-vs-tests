@@ -50,7 +50,7 @@ def ask_real_judge(arguments) -> None:
     folder = run_folder(judge.name, judge.is_fake)
     try:
         new = collect(judge, problems, rubrics, arguments.repeats, folder, max_calls=arguments.max_calls,
-                      max_usd=arguments.max_usd, workers=arguments.workers, per_minute=arguments.per_minute, last_day=arguments.last_day)
+                      max_usd=arguments.max_usd, max_usd_key=arguments.max_usd_key, workers=arguments.workers, per_minute=arguments.per_minute, last_day=arguments.last_day)
         print(f"{judge.name}: {new} new answers")
     finally:
         records = read_answers(folder)
@@ -120,6 +120,7 @@ def main() -> None:
     judge_parser.add_argument("name")
     judge_parser.add_argument("--set", required=True, choices=list(load_sets()), help="which problems, see sets.json")
     judge_parser.add_argument("--max-usd", type=float, required=True, help="never spend more than this on the judge in total, earlier runs and sets included")
+    judge_parser.add_argument("--max-usd-key", type=float, help="the same limit, but only for answers that are stored with the name of the key now in use")
     judge_parser.add_argument("--max-calls", type=int, help="stop after this many new answers")
     judge_parser.add_argument("--repeats", type=int, default=5)
     judge_parser.add_argument("--workers", type=int, default=4, help="calls at the same time")
