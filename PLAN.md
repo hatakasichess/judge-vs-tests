@@ -234,3 +234,16 @@ fixed here, and no model assigns them.
 - **Reasons:** Claude Code reads every answer that differs from the label. The categories of the pilot are used, and new ones are added if they do not fit.
 - **If a judge finds a real mistake** in a statement, a test or a label, the tables show the original label, and the mistake and its effect are described
   next to them. Nothing is corrected silently.
+
+**29 December 2026, after the run of 3.8 Flash, before looking at any of its verdicts on the main set.** The run stopped at its spending limit
+with 1235 of 1530 answers, for about $17.90 at list prices. Every one of the 306 pairs of solution and rubric has 4 answers, 11 of them have 5. Only the
+number and the length of the answers were known when this was written.
+
+- The rule for a run that stops early applies: at least 3 answers everywhere, so the judge is analysed. The missing answers will not be bought.
+- All stored answers count, also the 11 fifth ones.
+- With 4 answers a tie of 2 to 2 is possible. The rule for that is in the plan since the beginning: no majority means **no verdict**. Such a solution is left out of the
+  rates and counted in the column "Solutions without verdict".
+- Added now, because leaving solutions out can make a judge look better: the main result is also given for the two extreme cases, all ties counted as errors
+  and all ties counted as right.
+- 28 answers were cut off at the token limit. As planned they are invalid. Google does not apply the limit exactly: one answer has 19,799 tokens instead of at
+  most 16,000. So the spending limit was not as strict as intended, but it was not exceeded.
