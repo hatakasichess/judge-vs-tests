@@ -264,3 +264,12 @@ the program says that it waits.
 - The design stays: 5 repeats. At this limit the run needs three more daily quotas and should end on 31 December.
 - Nobody reads the verdicts before the run has ended or is given up. If it is given up, the rule for a run that stops early applies (at least 3 answers everywhere).
 - The results of 3.8 Flash were already known at this point. They changed nothing in this run.
+
+**29 December 2026, still before looking at any verdict of Flash-Lite on the main set: a paid end is prepared.** Nothing else about the design changes.
+
+- To save two days, the answers that are missing after today's free quota may come through the paid key, **if the author agrees to the cost**. If not, the free key goes on as
+  described above. What happened in the end is written here afterwards.
+- The paid part has its own limit of $3.80 at list prices. If it is reached, or if the account has no money left, the free key does the rest.
+- Flash-Lite would then have answers from **two access tiers**. The reason is time only. Every new answer is stored with the name of its key variable. The first 231 answers
+  of the main set do not have that name; all of them came through the free key.
+- The tiers are mixed up with the repeats: the early ones are free, the later ones paid. Whether the tier matters can therefore not be separated from chance between repeats.
