@@ -1,5 +1,6 @@
 {
  "nested-store/d": "After a key was deleted, count(None) returns 1 instead of 0. The statement says that None is never stored as a value, so no key can have it. No test calls count(None).",
  "limited-gather/e": "If one job returns and another raises in the same step of the event loop, and the one that returns is continued first, its worker still starts a new job. The test covers only the opposite order. The statement says 'not even if another job ends at the same moment', which can be read as covering both.",
- "limited-gather/f": "The same as limited-gather/e."
+ "limited-gather/f": "The same as limited-gather/e.",
+ "shared-load/c": "If get() is called in the same step of the event loop in which the load has ended, it returns the old result. The task is removed only in the next step. The statement says that the next get after the end of a load starts a new one. The tests always wait some steps before they call get() again."
 }
