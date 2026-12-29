@@ -247,3 +247,12 @@ number and the length of the answers were known when this was written.
   and all ties counted as right.
 - 28 answers were cut off at the token limit. As planned they are invalid. Google does not apply the limit exactly: one answer has 19,799 tokens instead of at
   most 16,000. So the spending limit was not as strict as intended, but it was not exceeded.
+
+**29 December 2026, after reading the answers of 3.8 Flash on the main set.**
+
+- **Cut-off answers.** Four of the 28 cut-off answers contain a complete verdict, and the code counted them. The plan says that a cut-off answer is invalid, so the code
+  was corrected. This changes one verdict: `wrap-text/b` with R3 goes from accept (right) to no verdict. No answer of the pilot was cut off.
+- **Doubtful labels.** The judge found real failures in three solutions labelled correct. They are described in `analysis/disputed.json` and shown by
+  `tests/test_disputed.py`. As planned, the labels, statements and tests stay as they were, and an extra table shows the rates with these labels turned round. Whether
+  the statement of `limited-gather` covers the case is a matter of reading. For `nested-store/d` it does.
+- **New reasons** for answers that differ from the label: `defect-tolerated`, `real-gap`, `invented-failure` and `cut-off`.

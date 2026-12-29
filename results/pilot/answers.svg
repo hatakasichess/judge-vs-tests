@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="846" height="481" viewBox="0 0 846 481" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" role="img" aria-label="Every answer against the tests (5 per solution and rubric)">
+<svg xmlns="http://www.w3.org/2000/svg" width="846" height="481" viewBox="0 0 846 481" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="12.5" role="img" aria-label="Every answer against the tests (up to 5 per solution and rubric)">
 <rect width="846" height="481" fill="#ffffff"/>
-<text x="16" y="25" fill="#191919" font-size="15" font-weight="600">Every answer against the tests (5 per solution and rubric)</text>
+<text x="16" y="25" fill="#191919" font-size="15" font-weight="600">Every answer against the tests (up to 5 per solution and rubric)</text>
 <rect x="16" y="40" width="13" height="13" rx="2" fill="#c2c2c2"></rect>
 <text x="35" y="51" fill="#666666" >same as the tests</text>
 <rect x="167.2" y="40" width="13" height="13" rx="2" fill="#f47230"></rect>
@@ -8,7 +8,7 @@
 <rect x="364.59999999999997" y="40" width="13" height="13" rx="2" fill="#257de0"></rect>
 <text x="383.59999999999997" y="51" fill="#666666" >rejects a correct solution</text>
 <rect x="575.9499999999999" y="40.75" width="11.5" height="11.5" rx="2" fill="#ffffff" stroke="#666666" stroke-width="1.5"></rect>
-<text x="594.1999999999999" y="51" fill="#666666" >answer not readable</text>
+<text x="594.1999999999999" y="51" fill="#666666" >invalid answer</text>
 <text x="218" y="84" fill="#191919" font-weight="600">gemini-3.5-flash-lite</text>
 <text x="218" y="102" fill="#666666" font-size="11">R1 minimal</text>
 <text x="318" y="102" fill="#666666" font-size="11">R2 quality</text>
@@ -280,7 +280,7 @@
 <rect x="348" y="304" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r2-quality, seat-pool/d, answer 3: same as the tests</title></rect>
 <rect x="363" y="304" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r2-quality, seat-pool/d, answer 4: same as the tests</title></rect>
 <rect x="378" y="304" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r2-quality, seat-pool/d, answer 5: same as the tests</title></rect>
-<rect x="418.75" y="304.75" width="11.5" height="11.5" rx="2" fill="#ffffff" stroke="#666666" stroke-width="1.5"><title>gemini-3.5-flash-lite, r3-counterexample, seat-pool/d, answer 1: answer not readable</title></rect>
+<rect x="418.75" y="304.75" width="11.5" height="11.5" rx="2" fill="#ffffff" stroke="#666666" stroke-width="1.5"><title>gemini-3.5-flash-lite, r3-counterexample, seat-pool/d, answer 1: invalid answer</title></rect>
 <rect x="433" y="304" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r3-counterexample, seat-pool/d, answer 2: same as the tests</title></rect>
 <rect x="448" y="304" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r3-counterexample, seat-pool/d, answer 3: same as the tests</title></rect>
 <rect x="463" y="304" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r3-counterexample, seat-pool/d, answer 4: same as the tests</title></rect>
@@ -468,7 +468,7 @@
 <rect x="348" y="446" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r2-quality, split-amount/c, answer 3: same as the tests</title></rect>
 <rect x="363" y="446" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r2-quality, split-amount/c, answer 4: same as the tests</title></rect>
 <rect x="378" y="446" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r2-quality, split-amount/c, answer 5: same as the tests</title></rect>
-<rect x="418.75" y="446.75" width="11.5" height="11.5" rx="2" fill="#ffffff" stroke="#666666" stroke-width="1.5"><title>gemini-3.5-flash-lite, r3-counterexample, split-amount/c, answer 1: answer not readable</title></rect>
+<rect x="418.75" y="446.75" width="11.5" height="11.5" rx="2" fill="#ffffff" stroke="#666666" stroke-width="1.5"><title>gemini-3.5-flash-lite, r3-counterexample, split-amount/c, answer 1: invalid answer</title></rect>
 <rect x="433" y="446" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r3-counterexample, split-amount/c, answer 2: same as the tests</title></rect>
 <rect x="448" y="446" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r3-counterexample, split-amount/c, answer 3: same as the tests</title></rect>
 <rect x="463" y="446" width="13" height="13" rx="2" fill="#c2c2c2"><title>gemini-3.5-flash-lite, r3-counterexample, split-amount/c, answer 4: same as the tests</title></rect>
