@@ -281,3 +281,14 @@ rubric.
   repeats 4 and 5). At list prices the paid part cost $3.53 and the free part would have cost $3.21.
 - One answer, `expression/b` with R3, repeat 5, is empty: the provider reported an error of the model (`malformed_tool_call`). It is stored and counts as invalid. It was not asked for again.
 - No answer was cut off.
+
+**29 December 2026, after reading the answers of Flash-Lite on the main set.**
+
+- **One more doubtful label:** `shared-load/c`. Flash-Lite described the failure in 2 of 15 answers, 3.8 Flash in none. It is real and in `analysis/disputed.json` and
+  `tests/test_disputed.py`. The label stays as it was, as planned. The extra table with the labels turned round now has four solutions, so its numbers for
+  3.8 Flash changed too.
+- **Reasons:** `rule-waved-through` is used only if the answer names the very rule that is broken, or praises the faulty step. General praise ("handles all rules") counts as
+  `rule-not-mentioned`. The line between the two is a judgement. New is `no-answer`, for the one empty answer. `format` no longer says that the verdict is right, because in
+  4 of 12 such answers of Flash-Lite it is not.
+- **Access tiers:** Flash-Lite accepted wrong code in 89 of 723 answers from the free key and in 93 of 807 from the paid one. That is no sign of a difference, but tier and repeat are
+  mixed up, so it is not a test either.
