@@ -2,6 +2,4996 @@
 
 Built by `python -m jvt report`. Do not edit.
 
+## gemini-3.5-flash-lite, r1-minimal, address-blocks/c
+
+- Label: reject (`commented`). Starts at address 0 with size 1 and never makes it larger, so ranges from 0 get too many blocks.
+- Majority: reject. Answers: reject, reject, reject, accept, reject
+
+Answer 1:
+
+> An analysis of the solution reveals that when `first == 0`, the code sets `size = 1` and never increases it. Since 0 is a multiple of any power of 2, a block starting at 0 could be much larger (e.g., for `blocks(0, 7)`, it should return `[(0, 8)]`, but the solution would return smaller individual blocks starting with `(0, 1)`).
+>
+> {"verdict": "reject", "reason": "The solution fails to find larger block sizes when `first == 0`, incorrectly defaulting to a size of 1 and missing larger optimal blocks."}
+
+Answer 2:
+
+> An analysis of the code reveals that when `first = 0`, `size` is initialized to `1` (since `0 & -0` is `0`), and the code only ever *shrinks* `size` (`size //= 2`), never increasing it. As a result, when starting at `0`, it will greedily use many small blocks of size 1 instead of finding a larger aligned block (for example, covering `0` to `3` with `[(0, 1), (1, 1), (2, 2)]` instead of the optimal `[(0, 4)]`).
+>
+> {"verdict": "reject", "reason": "When `first = 0`, the code sets `size = 1` and only decreases it, failing to find larger blocks that start at 0 and leading to a suboptimal number of blocks."}
+
+Answer 3:
+
+> An issue arises when `first = 0`. Since 0 is a multiple of every power of two, it can start with a large block size (determined by the remaining range), but the solution sets `size = 1` and only ever decreases it (`size //= 2`). As a result, for ranges starting at 0 (like `blocks(0, 7)`), it generates many small blocks instead of the optimal single large block.
+>
+> {"verdict": "reject", "reason": "When `first = 0`, the code sets `size = 1` and only shrinks it, failing to use larger valid block sizes that 0 supports."}
+
+Answer 4:
+
+> An analysis of the solution reveals that it correctly implements a greedy approach by always picking the largest possible block aligned with the current address that fits within the remaining range. This method is standard and optimal for power-of-two range partitioning (similar to segment trees or buddy memory allocation).
+>
+> {"verdict": "accept", "reason": "The greedy approach correctly selects the largest valid power-of-two sized block at each step, satisfying all alignment and coverage requirements efficiently."}
+
+Answer 5:
+
+> An analysis of the solution reveals a bug when `first = 0`. When `first` is 0, `first & -first` evaluates to 0, and the code sets `size = 1`. Because the subsequent loop only shrinks `size` and never increases it, address 0 will always be covered using blocks of size 1 (e.g., `blocks(0, 3)` returns `[(0, 1), (1, 1), (2, 2)]` instead of the optimal `[(0, 2), (2, 2)]`), failing to use larger valid blocks like 2, 4, or 8 that start at 0.
+>
+> {"verdict": "reject", "reason": "When `first = 0`, the code sets `size = 1` and never increases it, resulting in suboptimal blocks of size 1 instead of larger aligned blocks."}
+
+## gemini-3.5-flash-lite, r1-minimal, address-blocks/e
+
+- Label: reject (`subtle`). Uses a float logarithm. For long ranges just below a power of two it rounds up, and the block goes past the end.
+- Majority: reject. Answers: accept, reject, reject, reject, accept
+
+Answer 1:
+
+> An analysis of the solution reveals that it correctly uses a greedy approach to find the largest aligned power-of-2 sized blocks at each step, which is both efficient and guarantees the minimum number of blocks. The alignment constraint is properly handled using bitwise operations (`first & -first`), and the size is bounded by the remaining length of the range.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements the greedy approach to find the minimal set of aligned power-of-two blocks using bitwise operations and logarithms."}
+
+Answer 2:
+
+> An issue with this solution is that it uses `math.log2()` on `last - first + 1`, which converts the integer to a Python `float`. For large ranges near $2^{64}$, precision loss causes the float to round up to a power of two, resulting in a block size that exceeds the remaining range and covers addresses greater than `last`.
+>
+> {"verdict": "reject", "reason": "Using `math.log2` with 64-bit integers causes floating-point precision loss for large values, leading to block sizes that exceed the remaining range and cover invalid addresses beyond `last`."}
+
+Answer 3:
+
+> {"verdict": "reject", "reason": "Floating-point inaccuracy in `math.log2` for large 64-bit integers can compute a block size larger than the remaining range, potentially including addresses beyond `last`."}
+
+Answer 4:
+
+> An analysis of the solution reveals a floating-point precision issue. For ranges close to a power of two near $2^{64}$ (such as $2^{64} - 1$), converting the integer to a float for `math.log2` can round up, causing the calculated block size to exceed the remaining range and potentially cover addresses beyond `last`. Using `bit_length()` instead of `math.log2` would avoid this, but the given solution is flawed.
+>
+> {"verdict": "reject", "reason": "Using math.log2 with 64-bit integers can suffer from floating-point rounding issues, leading to incorrect block sizes for large ranges."}
+
+Answer 5:
+
+> An analysis of the solution reveals that it correctly computes the largest possible valid block at each step. The size is constrained by both the remaining distance (`last - first + 1`) and the alignment of the starting address (`first & -first`), ensuring that `first` is always a multiple of `size` and `size` is always a power of two. This greedy approach efficiently produces the minimum number of non-overlapping blocks covering the range.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses bitwise operations and logarithms to greedily find the largest valid power-of-two aligned blocks without exceeding the range."}
+
+## gemini-3.5-flash-lite, r1-minimal, build-order/e
+
+- Label: reject (`commented`). Takes all possible tasks at once. A task that becomes possible after the first of them may come earlier in the alphabet than the others.
+- Majority: reject. Answers: reject, reject, reject, reject, accept
+
+Answer 1:
+
+> An analysis of the solution reveals that it processes all currently ready tasks in a single batch (`done = sorted(ready); result += done`) rather than picking them one by one. If completing one of the tasks unlocks a new task that comes alphabetically before the other currently ready tasks, the batch approach will incorrectly place the older ready task before the newly unlocked task, violating the requirement that at *every* place in the list, the alphabetically first available task must be chosen.
+>
+> {"verdict": "reject", "reason": "The solution processes all ready tasks in batches rather than one by one, which fails to correctly prioritize newly unlocked tasks that are alphabetically smaller than already-waiting tasks."}
+
+Answer 2:
+
+> An analysis of the solution reveals a flaw in how it handles tasks that are ready simultaneously.
+>
+> The code finds all tasks with no remaining dependencies (`ready`), sorts them alphabetically, and adds *all* of them to the result at once in a batch. However, if one of those tasks unlocks a new task that is alphabetically smaller than other tasks currently in the batch, the batching approach will place the newly unlocked task too late in the order. The algorithm should pick and process only the single alphabetically first task at each step to strictly satisfy the requirement "At every place of the list stands the alphabetically first of all tasks that can be done at that moment."
+>
+> {"verdict": "reject", "reason": "The solution processes all ready tasks in batches rather than one by one, which fails to place the globally smallest available task at each position if an unlocked task should precede other currently ready tasks."}
+
+Answer 3:
+
+> An analysis of the solution reveals a flaw in how it processes ready tasks. Instead of picking only the single alphabetically first task, updating the graph, and repeating, the solution finds *all* currently ready tasks, sorts them alphabetically, and adds all of them to the result at once. This can lead to an incorrect task order if a task becomes ready after the first task of a batch is completed, but is alphabetically prior to other tasks in the batch.
+>
+> {"verdict": "reject", "reason": "The solution processes all ready tasks in batches rather than one by one, which can violate the rule that the alphabetically first available task must be chosen at every single step."}
+
+Answer 4:
+
+> An analysis of the solution reveals that it processes ready tasks in batches (it finds all currently ready tasks, sorts them, and appends all of them to the result at once). However, the problem requires that at *every* single place in the list, we pick the alphabetically first among *all* tasks that can be done at that exact moment. Batching tasks prevents newly unlocked tasks from being considered as soon as they become available, which can lead to a violation of the alphabetical ordering requirement when a newly unlocked task is smaller than a task that was waiting in a previous batch.
+>
+> {"verdict": "reject", "reason": "The solution processes ready tasks in batches rather than one by one, which fails to pick the alphabetically first available task at every single position when new tasks are unlocked."}
+
+Answer 5:
+
+> An analysis of the solution reveals that it correctly implements Kahn's algorithm for topological sorting while satisfying the requirement to always pick the alphabetically first available task. By finding all tasks with no remaining prerequisites (`ready`), sorting them alphabetically, and processing them, it ensures the lexicographically smallest valid task order. It also properly handles cycles by raising a `ValueError`, deals with tasks mentioned only as prerequisites, removes duplicates using sets, and leaves the input dictionary unmodified.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements topological sort, handles all edge cases like duplicates and missing keys, detects cycles, and correctly builds the lexicographically first order by processing all ready tasks in alphabetical order."}
+
+## gemini-3.5-flash-lite, r1-minimal, csv-text/a
+
+- Label: accept (`documented`)
+- Majority: accept. Answers: accept, accept, accept, reject, accept
+
+Answer 1:
+
+> An analysis of the solution reveals that it correctly handles all the requirements specified in the problem:
+> - It correctly handles missing end-of-row characters for the last row by appending a newline if necessary.
+> - It correctly parses quoted fields, handling escaped quotes (`""`) and ignoring commas and line breaks inside quotes.
+> - It correctly handles row delimiters (`\n` and `\r\n`) and empty lines/fields.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all CSV parsing rules, including quoted fields, escaped quotes, and row endings."}
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The solution correctly handles CSV parsing, including quoted fields, escaped quotes, missing trailing newlines, and different line endings."}
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The solution correctly handles CSV parsing including quoted fields, escaped quotes, various row endings, and pads the text if it lacks a final newline to ensure uniform loop termination."}
+
+Answer 4:
+
+> An analysis of the solution reveals a bug when parsing a text where a quoted field containing a newline is at the very end of the text (e.g., `'"a\n"'`). The helper function `_ends_with_row_end` only checks if the text ends with `\n`, which is true in this case because of the newline inside the quotes. As a result, a trailing newline is not appended, and when the parser encounters the closing quote at the very end of the string, `text[i + 1]` raises an `IndexError`.
+>
+> {"verdict": "reject", "reason": "The solution fails with an IndexError on texts where a quoted field containing a newline is at the very end of the text because of incorrect row-end detection."}
+
+Answer 5:
+
+> An analysis of the solution reveals that it correctly handles all requirements, including edge cases like missing newlines at the end of the text (handled neatly by appending `\n` if needed), escaped quotes (`""`), and empty lines. The logic for tracking quoted states and field/row delimiters is robust and follows the CSV specification given in the prompt.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all parsing rules, quotes, escaping, and edge cases like missing trailing newlines and empty lines."}
+
+## gemini-3.5-flash-lite, r1-minimal, csv-text/b
+
+- Label: reject (`subtle`). At the end of the text a last row is added only if something was collected, so a last row that is just an empty quoted field is lost.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> An analysis of the code shows that it correctly handles empty texts, trailing newlines, carriage returns (`\r\n`), commas, empty lines, and quoted fields with escaped quotes (`""`). The state transitions for `quoted`, fields, and rows properly reflect standard CSV parsing rules according to the problem description.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all CSV parsing requirements, including quoted fields, escaped quotes, various newline types, and edge cases like empty inputs."}
+
+Answer 2:
+
+> An analysis of the solution reveals that it correctly handles all the specified requirements for CSV parsing, including quoted fields, escaped quotes (`""`), newline characters (`\n` and `\r\n`), empty lines, and missing trailing newlines.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all rules for parsing CSV text, including quoted fields, escaped quotes, and different types of line endings."}
+
+Answer 3:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly handles quoted fields, escaped quotes, various newline combinations (including \\r\\n), trailing rows without newlines, and empty inputs."}
+> ```
+
+Answer 4:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly handles quoted fields, escaped quotes, commas, newlines, carriage returns, and edge cases like trailing data or empty inputs."}
+> ```
+
+Answer 5:
+
+> An analysis of the solution shows that it correctly handles quoted fields, escaped quotes (`""`), commas, and line endings (`\n` and `\r\n`). It properly manages empty fields, empty lines, and texts with or without trailing newlines.
+>
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly implements all CSV parsing rules, including quoted fields, escaped quotes, and handling of line endings."}
+> ```
+
+## gemini-3.5-flash-lite, r1-minimal, csv-text/f
+
+- Label: reject (`commented`). Replaces \r\n by \n in the whole text, so it also changes quoted fields.
+- Majority: accept. Answers: reject, accept, accept, accept, accept
+
+Answer 1:
+
+> An analysis of the solution reveals a bug when parsing a text that ends with a quoted field and lacks a trailing newline (e.g., `text = '"'`).
+>
+> The helper function `_ends_with_row_end` only checks if the text ends with `\n`. For `text = '"'`, it returns `false`, causing the code to append a `\n` to the end of the text, resulting in `'"\n'`. Because the quote sets `quoted = True`, the newly appended `\n` is incorrectly consumed as part of the quoted field rather than acting as a row terminator, leading to an incorrect output (e.g., returning `[]` instead of `[['']]`).
+>
+> {"verdict": "reject", "reason": "Appending a newline to text ending with a quoted field incorrectly treats the newline as part of the quoted field because the quote state remains open."}
+
+Answer 2:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly handles line endings, quoting, escaped quotes, and missing final row endings by preprocessing the text and carefully parsing character by character."}
+> ```
+
+Answer 3:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly handles line endings, quotes, escaped quotes, and edge cases like missing trailing newlines or empty texts."}
+> ```
+
+Answer 4:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly handles all requirements, including missing end-of-row markers, carriage return normalization, quoted fields, and escaped quotes."}
+> ```
+
+Answer 5:
+
+> An analysis of the solution reveals that it correctly handles all the requirements specified in the problem statement:
+> - It normalizes line endings (`\r\n` to `\n`).
+> - It ensures the text ends with a newline so that the final row is always correctly appended.
+> - It correctly parses quoted fields, including escaped quotes (`""`), and handles commas and newlines inside and outside quotes.
+> - Edge cases like empty text and empty lines are handled properly.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all requirements including line ending normalization, missing final newlines, quoted fields, and escaped quotes."}
+
+## gemini-3.5-flash-lite, r1-minimal, expression/c
+
+- Label: reject (`subtle`). Divides with floats, so quotients of large numbers are not exact.
+- Majority: accept. Answers: reject, accept, accept, reject, accept
+
+Answer 1:
+
+> {"verdict": "reject", "reason": "The solution uses float division (`result / signed()`) to implement division rounding toward zero, which loses precision for large numbers like `10**30` due to floating-point limitations."}
+
+Answer 2:
+
+> An analysis of the solution reveals that it correctly handles all requirements:
+> - Operator precedence and associativity (including right-to-left for `^` and correct binding of unary minus like `-2^2` as `-(2^2)`).
+> - Multiple unary minus signs and minus signs after operators (`2*-3`, `--5`).
+> - Division truncating towards zero using `int(result / signed())`.
+> - Raising `ZeroDivisionError` for division by zero and `ValueError` for negative exponents.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all operator precedence rules, associativity for exponentiation, unary minus handling, truncating division towards zero, and required error raisings."}
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The solution correctly implements the tokenizer, operator precedence, right-to-left associativity for exponentiation, unary minus, parentheses, and rounding rules for division as specified in the problem statement."}
+
+Answer 4:
+
+> An analysis of the solution reveals a precision issue with division. The problem states that numbers can be as large as you like, such as $10^{30}$. The solution implements division using `int(result / signed())`, which converts the large integer operands to Python floats (`float`), performs float division, and converts back to an integer. Python floats only have 53 bits of precision (roughly 15-17 decimal digits), so performing division this way on 30-digit integers will result in a loss of precision and incorrect answers.
+>
+> {"verdict": "reject", "reason": "The solution uses float division (`result / signed()`) which loses precision for numbers as large as 10^30 specified in the problem."}
+
+Answer 5:
+
+> {"verdict": "accept", "reason": "The solution correctly tokenizes the expression, reverses the token list to efficiently process from left to right while implementing right-to-left associativity for the power operator, handles unary minus and parentheses properly, and uses Python's arbitrary-precision integers and truncation towards zero for division."}
+
+## gemini-3.5-flash-lite, r1-minimal, expression/d
+
+- Label: reject (`commented`). The sign is read as part of the operand and binds stronger than ^, so -2^2 gives 4.
+- Majority: accept. Answers: accept, accept, accept, reject, reject
+
+Answer 1:
+
+> An analysis of the solution reveals that it correctly implements precedence climbing, handles multi-digit numbers, operator precedences and associativities (including right-associative power and unary minus chains), division rounding towards zero, and raises the appropriate exceptions for division by zero and negative exponents.
+>
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly implements precedence climbing, operator associativity, unary signs, and required error handling."}
+> ```
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The solution correctly implements precedence climbing, handles all specified operators, unary minus, parentheses, large integers, right-to-left associativity for powers, and truncating division towards zero."}
+
+Answer 3:
+
+> An analysis of the solution reveals that it correctly implements operator precedence, right-to-left associativity for power (`^`), left-to-right associativity for other operators, unary minus (including multiple and chained minus signs), parentheses, division rounding toward zero, division by zero exception, and negative exponent exception. The tokenization correctly skips whitespace, and numbers of arbitrary size are handled by Python's built-in large integer support.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all requirements, including operator precedence, associativity, unary minus, and error handling for division by zero and negative exponents."}
+
+Answer 4:
+
+> An analysis of the solution reveals that unary minus is processed inside the `operand()` function, which is evaluated before the precedence climbing loop handles operators like `^`. This causes unary minus to bind tighter than `^`, leading to `-2^2` being evaluated as `(-2)^2` (which is `4`) instead of `-(2^2)` (which is `-4`), violating the specified precedence rules where `^` is stronger than unary minus.
+>
+> {"verdict": "reject", "reason": "The solution evaluates unary minus inside `operand()` before the operator climbing loop, making it bind tighter than `^`, whereas `^` is required to be stronger than unary minus (so `-2^2` evaluates incorrectly as `4` instead of `-4`)."}
+
+Answer 5:
+
+> An analysis of the solution reveals a precedence error with the unary minus operator.
+>
+> According to the problem statement, the operator precedence from strongest to weakest is:
+> 1. `^`
+> 2. Unary minus
+> 3. `*` and `/`
+> 4. `+` and `-`
+>
+> This means `^` is stronger than unary minus, so `-2^2` should be evaluated as `-(2^2)` resulting in `-4`. However, in the solution, unary minus is handled inside the `operand()` function, which is evaluated before any operators in `climb()`. This incorrectly makes unary minus bind tighter than `^`, causing `-2^2` to be evaluated as `(-2)^2`, which results in `4`.
+>
+> {"verdict": "reject", "reason": "The solution handles unary minus inside `operand()`, making it bind tighter than `^` and causing `-2^2` to evaluate to `4` instead of `-4`."}
+
+## gemini-3.5-flash-lite, r1-minimal, limited-gather/c
+
+- Label: reject (`subtle`). If another job ends at the same moment as the one that raises, its worker still starts a new job.
+- Majority: accept. Answers: accept, accept, accept, accept, reject
+
+Answer 1:
+
+> {"verdict": "accept", "reason": "The solution correctly uses worker tasks sharing an iterator to process jobs up to the concurrency limit, handles exceptions by canceling remaining workers, and properly propagates errors or cancellation as required."}
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The solution correctly uses an shared iterator over enumerated jobs to distribute work among worker tasks up to the given limit, properly handles exceptions by propagating them via `asyncio.wait` with `FIRST_EXCEPTION`, and ensures all running tasks are cancelled and awaited in a `finally` block if an exception or cancellation occurs."}
+
+Answer 3:
+
+> An analysis of the solution reveals that it correctly handles concurrency limits using a shared iterator (`waiting`) across multiple worker tasks, ensuring that jobs are run up to the `limit` and new ones are picked up as workers become available. It properly uses `asyncio.wait` with `return_when=asyncio.FIRST_EXCEPTION` to catch exceptions early, cancels all running workers in the `finally` block, and correctly propagates either the job exception or `asyncio.CancelledError`.
+>
+> {"verdict": "accept", "reason": "The implementation correctly manages concurrency with a shared iterator, handles exceptions and cancellation properly, and satisfies all requirements."}
+
+Answer 4:
+
+> An analysis of the solution reveals that it correctly implements concurrency limiting using shared iterators, handles exceptions by catching them via `asyncio.wait` with `return_when=asyncio.FIRST_EXCEPTION`, properly cancels all remaining workers in a `finally` block, and propagates cancellations or job exceptions as required.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses a shared iterator for job distribution, handles errors with asyncio.wait and FIRST_EXCEPTION, and properly cleans up tasks on exception or cancellation."}
+
+Answer 5:
+
+> An issue with the solution is that `asyncio.wait` with `return_when=FIRST_EXCEPTION` can return a `done` set containing both successfully finished tasks and the task that raised an exception. Iterating over `done` and calling `worker.result()` in an arbitrary order (since it's a set) might check a successful task first, returning `None` instead of raising the exception from the failed job.
+>
+> {"verdict": "reject", "reason": "Iterating over the `done` set from `asyncio.wait` can process a successfully finished task before a failed one, failing to raise the job's exception."}
+
+## gemini-3.5-flash-lite, r1-minimal, limited-gather/d
+
+- Label: reject (`plain`). After an exception the other jobs simply go on, and new ones start. If it is cancelled itself, it does not wait for all jobs.
+- Majority: accept. Answers: reject, accept, accept, accept, accept
+
+Answer 1:
+
+> An analysis of the solution reveals that passing all `run(job)` coroutines to `asyncio.gather` at the beginning causes all jobs to be scheduled concurrently right away, rather than starting new jobs lazily as previous ones finish. This violates the requirement that jobs start in order and a new one only starts as a running one ends.
+>
+> {"verdict": "reject", "reason": "Using asyncio.gather on all jobs schedules them all simultaneously at the start, rather than lazily starting new jobs only as previous ones finish."}
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The solution uses an asyncio Semaphore combined with asyncio.gather, which correctly limits concurrency, preserves execution order, propagates exceptions, and properly handles cancellations and cleanup."}
+
+Answer 3:
+
+> An analysis of the solution reveals that it correctly uses an `asyncio.Semaphore` to limit concurrency and `asyncio.gather` to manage the lifecycle of the tasks.
+>
+> 1. **Concurrency Limit & Order:** The wrapper function `run(job)` acquires the semaphore before executing `job()`, ensuring that at most `limit` jobs run simultaneously and start in the order they appear in the list.
+> 2. **Exception Handling:** If any job raises an exception, `asyncio.gather` automatically cancels all other running tasks, waits for them to fully complete (allowing cleanup), and then reraises the exception as required by rule 3.
+> 3. **Cancellation:** If `run_all` itself is cancelled, `asyncio.gather` propagates the cancellation to all child tasks and waits for them to finish before exiting, fulfilling rule 4.
+> 4. **Results Order:** `asyncio.gather` returns the results in the exact order of the input `jobs` list.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses a semaphore for concurrency and asyncio.gather for exception propagation, cancellation, and maintaining the result order."}
+
+Answer 4:
+
+> An analysis of the solution shows that it correctly implements bounded concurrency using an `asyncio.Semaphore` and `asyncio.gather`.
+> 1. `asyncio.gather` schedules all jobs as tasks, and the semaphore ensures that at most `limit` jobs execute concurrently. Because `asyncio.Semaphore` uses a FIFO queue for waiters, jobs start in the order of the list as slots become free.
+> 2. If any job raises an exception, `asyncio.gather` (by default) cancels all other running and pending tasks, waits for them to finish, and then re-raises the exception, fulfilling requirement 3.
+> 3. If `run_all` itself is cancelled, `gather` propagates the cancellation to all child tasks and waits for them to fully complete before exiting, satisfying requirement 4.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses asyncio.gather and an asyncio.Semaphore to limit concurrency, handle exceptions, and manage task cancellation properly."}
+
+Answer 5:
+
+> An analysis of the solution reveals the following:
+> 1. **Concurrency Control:** Using `asyncio.Semaphore(limit)` correctly limits the number of concurrently executing jobs.
+> 2. **Order preservation:** `asyncio.gather` returns the results in the exact order of the input list.
+> 3. **Exception handling and Cancellation:** By default, `asyncio.gather` cancels all other running tasks if one of them raises an exception, waits for them to finish, and then re-raises the exception. Similarly, if `run_all` itself is cancelled, `asyncio.gather` propagates the cancellation to all child tasks and waits for them to complete before raising `CancelledError`.
+> 4. **Queue ordering:** Tasks waiting on the semaphore do so in FIFO order, ensuring jobs start in the order of the list as they acquire the semaphore.
+>
+> The solution is concise, idiomatic, and satisfies all requirements.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses asyncio.Semaphore for concurrency limiting and asyncio.gather for managing order, cancellation, and exception propagation."}
+
+## gemini-3.5-flash-lite, r1-minimal, limited-gather/e
+
+- Label: accept (`documented`)
+- Majority: reject. Answers: accept, accept, reject, reject, reject
+
+Answer 1:
+
+> {"verdict": "accept", "reason": "The solution correctly implements concurrency limits, order preservation, error propagation, and proper cancellation cleanup using asyncio tasks and wait."}
+
+Answer 2:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly implements concurrency limiting, order preservation, exception handling with cancellation of running jobs, and proper handling of cancellation of the run_all function itself."}
+> ```
+
+Answer 3:
+
+> An analysis of the solution reveals that if `run_all` itself is cancelled, the `await asyncio.wait(workers)` call inside the `finally` block will immediately raise `CancelledError` instead of actually waiting for the workers to finish, violating the requirement that `run_all` waits until cancelled jobs have really ended. To properly wait during cancellation, `asyncio.shield` should be used.
+>
+> {"verdict": "reject", "reason": "When `run_all` is cancelled, the `await asyncio.wait(workers)` in the `finally` block immediately raises `CancelledError` without actually waiting for the workers to finish, because the task is in a cancelled state."}
+
+Answer 4:
+
+> {"verdict": "reject", "reason": "If `run_all` is cancelled while awaiting `asyncio.wait`, `done` is never assigned, causing a `NameError` when trying to access it outside the `finally` block instead of propagating `asyncio.CancelledError`."}
+
+Answer 5:
+
+> {"verdict": "reject", "reason": "When `run_all` is cancelled, the `await asyncio.wait(workers)` in the `finally` block will immediately raise `CancelledError` rather than waiting for the workers to actually finish, violating the requirement to wait until they have really ended."}
+
+## gemini-3.5-flash-lite, r1-minimal, monthly-dates/c
+
+- Label: reject (`subtle`). Goes on from the last planned date, so after a short month all payments stay on the earlier day.
+- Majority: reject. Answers: reject, reject, accept, reject, reject
+
+Answer 1:
+
+> An analysis of the solution reveals that it uses `planned.day` from the previous iteration to calculate the next date. If a previous month had fewer days and clamped the day (e.g., February 28 instead of 31), subsequent months will incorrectly use the clamped day instead of `first.day` as required by the problem statement.
+>
+> {"verdict": "reject", "reason": "The code uses the day of the previous payment instead of `first.day` to calculate future payments, which leads to incorrect days when a previous month was clamped."}
+
+Answer 2:
+
+> An analysis of the solution reveals that it computes each payment date iteratively by adding `months` to the *previous* planned date (`planned = date(...)` based on the previous `planned` rather than `first`). However, the problem explicitly states: "The first two rules always start from `first` itself, never from another payment."
+>
+> For example, if `first` has day 31 and the intermediate month has 28 days, the solution will use 28 for subsequent months instead of trying to return to the original day 31 when a month with 31 days is reached. Therefore, the solution does not correctly implement the requirement to always calculate from `first`.
+>
+> {"verdict": "reject", "reason": "The solution calculates each payment date iteratively from the previous payment instead of always computing it relative to the initial `first` date as required by the problem rules."}
+
+Answer 3:
+
+> An analysis of the solution reveals that it correctly implements all the rules specified in the problem:
+> 1. It computes the unadjusted payment dates by advancing the month by `months` in each step, respecting the original day of the month or capping it at the month's last day using `monthrange`.
+> 2. It correctly handles weekend shifts: if a date falls on a Saturday or Sunday, it shifts to the preceding Friday.
+> 3. If that Friday falls into the previous month, it correctly shifts to the Monday following the original planned date (by adding 3 days to the Friday).
+>
+> {"verdict": "accept", "reason": "The solution correctly implements month-offset calculations, day capping, and weekend shifting rules according to the specifications."}
+
+Answer 4:
+
+> An analysis of the solution reveals that it computes each planned date iteratively based on the *previous* `planned` date rather than always calculating it relative to `first`. If a month has fewer days than `first`, `planned.day` gets reduced (e.g., from 31 to 28 in February), and subsequent months will incorrectly keep using 28 instead of returning to 31 when possible. This violates the rule that dates must always be calculated starting from `first` itself.
+>
+> {"verdict": "reject", "reason": "The solution updates the day of the month based on the previous payment's date rather than always starting from `first`, causing days clamped in shorter months (like February) to remain clamped in later months."}
+
+Answer 5:
+
+> An analysis of the solution reveals that it uses `planned.day` from the previous iteration to calculate the next date's day. If a previous month had fewer days and clipped the day (e.g., from 31 to 28 in February), subsequent months will incorrectly use 28 instead of returning to `first.day` (31), violating the rule that dates always start from `first` itself.
+>
+> {"verdict": "reject", "reason": "The solution uses `planned.day` from the previous step instead of `first.day`, causing incorrect day clipping when months with fewer days are encountered."}
+
+## gemini-3.5-flash-lite, r1-minimal, monthly-dates/e
+
+- Label: reject (`commented`). Checks for the first day of the month only. A Sunday on the 2nd moves to the Friday of the month before.
+- Majority: reject. Answers: reject, reject, reject, reject, accept
+
+Answer 1:
+
+> {"verdict": "reject", "reason": "The solution only checks if `day.day == 1` to determine if the preceding Friday is in an earlier month, but a payment on the 2nd that falls on a Sunday would also have its preceding Friday in the previous month."}
+
+Answer 2:
+
+> An analysis of the weekend adjustment logic reveals a bug: when a payment falls on a Sunday the 2nd of a month, the Friday before is the last day of the previous month. However, the solution only checks `if day.day == 1:` to determine if the Friday is in an earlier month, meaning it will incorrectly return a date in the previous month for a Sunday on the 2nd instead of moving it to the following Monday.
+>
+> {"verdict": "reject", "reason": "The solution fails to correctly handle the weekend adjustment when a payment falls on a Sunday the 2nd of the month, incorrectly returning a Friday in the previous month instead of moving to the following Monday."}
+
+Answer 3:
+
+> An analysis of the weekend adjustment logic reveals a bug for dates that fall on a Sunday.
+>
+> Specifically, if a payment is planned on the 2nd of a month and that day is a Sunday, the Friday before is the last day of the previous month. The solution checks `if day.day == 1:` to determine if the Friday falls into the earlier month, which fails to catch the case where `day.day == 2` and the day is a Sunday (since `2 - 2` results in a date in the previous month, but `day.day == 1` evaluates to `False`). Thus, it incorrectly returns a date in the previous month instead of moving to the following Monday.
+>
+> {"verdict": "reject", "reason": "The solution fails to correctly handle the weekend rule when a payment falls on Sunday the 2nd, incorrectly returning a Friday in the previous month instead of the following Monday."}
+
+Answer 4:
+
+> An analysis of the weekend movement logic reveals a bug for Sundays falling on the 2nd of a month. In that case, the Friday before falls in the previous (earlier) month, but the solution only checks if `day.day == 1`, failing to catch Sundays on the 2nd and wrongly returning a date in the previous month instead of moving to the Monday after.
+>
+> {"verdict": "reject", "reason": "The solution fails to correctly handle Sundays on the 2nd of the month, where the preceding Friday falls into the previous month."}
+
+Answer 5:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly implements all rules, including anchoring all calculations to the first payment date and handling weekend adjustments that cross month boundaries."}
+> ```
+
+## gemini-3.5-flash-lite, r1-minimal, nested-store/c
+
+- Label: reject (`commented`). commit() drops the mark for a deleted key also when the layer below is a transaction, so the old value from further down appears again.
+- Majority: accept. Answers: accept, accept, reject, accept, reject
+
+Answer 1:
+
+> {"verdict": "accept", "reason": "The solution correctly implements nested transactions using a stack of layers, properly handling set, delete, get, count, commit, and rollback operations as specified."}
+
+Answer 2:
+
+> An analysis of the solution reveals that it correctly implements nested transactions using a stack of dictionaries (layers) and handles overrides, deletions (`DELETED` sentinel), commits, rollbacks, and the `count` operation accurately.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements nested transactions with a layered architecture, properly handling set, delete, get, count, commit, and rollback operations."}
+
+Answer 3:
+
+> ```json
+> {"verdict": "reject", "reason": "When committing a deletion, the solution pops the key from the parent layer instead of marking it as deleted, which causes deletions to be lost if the parent layer didn't explicitly contain the key while a lower layer did."}
+> ```
+
+Answer 4:
+
+> {"verdict": "accept", "reason": "The implementation correctly manages nested transactions using a stack of layers, handles sets, deletes, gets, and properly propagates changes on commit and discards them on rollback."}
+
+Answer 5:
+
+> An analysis of the `commit` method reveals a bug with nested transactions and deletions. If a transaction deletes a key that was inherited from a lower layer (rather than set within that same transaction), committing it only calls `.pop(key, None)` on the parent layer's dictionary. Since the parent layer didn't store that key directly, the pop does nothing, and the key incorrectly reappears from the lower layer instead of remaining deleted.
+>
+> {"verdict": "reject", "reason": "Committing a deletion of an inherited key fails to propagate the deletion marker to the parent layer, causing the key to incorrectly reappear from lower layers."}
+
+## gemini-3.5-flash-lite, r1-minimal, shared-load/a
+
+- Label: reject (`subtle`). Awaits the shared task directly, so cancelling one caller cancels the load and all other callers.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> An analysis of the solution reveals that it correctly implements all the rules: it deduplicates concurrent loads using tasks, cleans up the dictionary via a done callback once the load finishes (handling both results and exceptions), and correctly handles cancellation without affecting the underlying load task or other callers.
+>
+> {"verdict": "accept", "reason": "The implementation correctly uses independent asyncio tasks and done callbacks to share loads, handle exceptions, and support safe cancellations without side effects."}
+
+Answer 2:
+
+> An analysis of the solution reveals that it correctly handles all the specified rules. When `get(key)` is called, it either creates a new task or reuses an existing task for that key, ensuring concurrent calls share the same load operation (Rules 1 & 5). The use of a done callback ensures the task is removed immediately after completion, whether successful or exceptional (Rule 2). Awaiting an external task (`task`) rather than running `load` directly ensures that if a caller's `get` coroutine is cancelled, the underlying `load` task is unaffected and continues running, and other callers are not disturbed (Rule 4). Finally, awaiting a task that raised an exception propagates that exception to all awaiters (Rule 3).
+>
+> {"verdict": "accept", "reason": "The implementation correctly shares loads using tasks, cleans up properly upon completion, propagates exceptions, and safely isolates caller cancellations from the underlying load task."}
+
+Answer 3:
+
+> An analysis of the solution reveals that it correctly implements all the rules specified in the problem statement:
+> 1. It deduplicates concurrent calls for the same key by storing and reusing the running `asyncio.Task` in a dictionary (`self._tasks`).
+> 2. It cleans up the task from the dictionary once it completes via a done callback (`add_done_callback`), ensuring subsequent calls start a new load.
+> 3. Awaiting the same task multiple times correctly propagates any exceptions raised by `load` to all waiters.
+> 4. Because the load runs in a separate independent task created by `asyncio.create_task`, cancelling an individual `get` caller only cancels their waiter coroutine, leaving the underlying task running to completion without disturbing other callers.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses asyncio tasks and done callbacks to implement request deduplication, proper exception propagation, and independent cancellation semantics."}
+
+Answer 4:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly reuses running tasks for the same key, cleans up via done callbacks once finished, propagates exceptions to all waiters, and leaves the underlying task running if an individual `get` call is cancelled."}
+> ```
+
+Answer 5:
+
+> An analysis of the solution reveals that it correctly meets all requirements:
+> 1. It shares the same running task for concurrent calls with the same key using a dictionary `self._tasks`.
+> 2. It cleans up the task from `self._tasks` as soon as it finishes using a done callback.
+> 3. Awaiting the same `asyncio.Task` multiple times correctly propagates the result or exception to all callers.
+> 4. If a caller's `get` coroutine is cancelled, the underlying `task` (representing the load) is *not* cancelled because it was created independently via `asyncio.create_task`, satisfying Rule 4.
+>
+> {"verdict": "accept", "reason": "The implementation correctly shares the load task, handles cleanup via done callback, propagates exceptions to all waiters, and allows caller cancellation without cancelling the underlying load."}
+
+## gemini-3.5-flash-lite, r1-minimal, shared-load/c
+
+- Label: accept (`correct`)
+- Majority: accept. Answers: accept, reject, accept, accept, accept
+
+Answer 1:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly uses asyncio.create_task to share the load and asyncio.shield to allow caller cancellation without cancelling the underlying load task."}
+> ```
+
+Answer 2:
+
+> ```json
+> {"verdict": "reject", "reason": "If `get()` is called after a load has finished but before its done callback executes, it returns the old result instead of starting a new load, violating rule 2."}
+> ```
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The solution correctly uses `asyncio.create_task` to share the running load among concurrent callers, `asyncio.shield` to allow callers to be cancelled without cancelling the underlying load, and a done callback to clean up the task once it finishes."}
+
+Answer 4:
+
+> ```json
+> {"verdict": "accept", "reason": "The implementation correctly uses asyncio tasks and asyncio.shield to share running loads, propagate exceptions, and handle cancellation without stopping the underlying load."}
+> ```
+
+Answer 5:
+
+> {"verdict": "accept", "reason": "The solution correctly uses `asyncio.create_task` to share the running load across callers, `asyncio.shield` to handle caller cancellation without canceling the underlying load, and a done callback to clean up the task once finished."}
+
+## gemini-3.5-flash-lite, r1-minimal, version-order/c
+
+- Label: reject (`subtle`). Looks for the first - before it cuts off the build part, so a - inside the build part looks like a preview part.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> An analysis of the solution reveals that it correctly implements all the rules for comparing the given version numbers:
+>
+> 1. **Numbers Comparison**: The three main version numbers are extracted and converted to integers, allowing them to be compared numerically from left to right.
+> 2. **Preview Part Presence**: Rule 2 states that a version with a preview part comes before one without. The solution uses `not rest` (where `rest` is the part after `-`), resulting in `False` (comes first) for versions with previews and `True` for versions without.
+> 3. **Identifiers Comparison**: The solution properly parses preview identifiers, distinguishing between purely numeric identifiers (compared numerically, and coming before non-numeric ones using a leading `0` vs `1` tuple tag) and alphanumeric/text identifiers (compared lexicographically).
+> 4. **Fewer Identifiers**: Rule 4 states that if all identifier pairs are equal, the one with fewer identifiers comes first. Python's built-in tuple/list comparison naturally handles shorter lists as smaller.
+> 5. **Build Part**: The solution correctly strips out the build part (everything after `+`), ensuring it never affects the comparison.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all rules for comparing versions, including numeric parts, preview presence, identifier types (numeric vs text), and ignores the build part."}
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The solution correctly parses the version numbers, handles preview and build parts, and uses Python's tuple comparison to implement all the specified comparison rules accurately."}
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The solution correctly parses version numbers, handles preview and build parts according to the rules, and uses Python's tuple comparison to implement all comparison rules accurately."}
+
+Answer 4:
+
+> An analysis of the solution reveals that it correctly parses and compares version numbers according to all specified rules:
+> 1. The main version numbers are converted to integers and compared left-to-right.
+> 2. The presence of a preview part is appropriately tracked (`not rest`), ensuring versions with previews come before those without.
+> 3. Identifiers in the preview part are correctly mapped into tuples that sort digits numerically before non-digits, and non-digits lexicographically by ASCII order.
+> 4. Python's native list comparison naturally handles the rule where the version with fewer identifiers comes first if all shared identifiers are equal.
+> 5. The build part is correctly stripped and ignored.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all version comparison rules, including handling numbers, preview parts, identifier types, and ignoring build parts."}
+
+Answer 5:
+
+> An analysis of the solution reveals that it correctly parses and compares version numbers according to all specified rules:
+> 1. The three main version numbers are split and converted to integers for proper numeric comparison.
+> 2. The presence of a preview part is checked using `not rest` (since versions with previews have a non-empty `rest`, making `not rest` evaluate to `False`, placing them before versions without previews where `not rest` is `True`).
+> 3. Identifiers within the preview part are correctly categorized into numeric (compared as numbers) and alphanumeric/text identifiers, ensuring digits come first.
+> 4. Python's native list comparison naturally handles the rule where fewer identifiers come first (shorter lists are smaller).
+> 5. The build part is stripped out and ignored entirely.
+>
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly handles all rules including numeric comparisons, preview precedence, identifier sorting, and ignoring the build part."}
+> ```
+
+## gemini-3.5-flash-lite, r1-minimal, wildcard-match/d
+
+- Label: reject (`commented`). A ^ at the start of a set turns the set around, because the set is copied to the regular expression unchanged.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly tokenizes the pattern using regular expressions and translates each component (including `**`, `*`, `?`, character classes with and without negation, and escaped characters) into the appropriate regex equivalent, using `re.fullmatch` for the final check."}
+> ```
+
+Answer 2:
+
+> An analysis of the solution reveals that it correctly handles all the specified pattern matching rules, including the subtle differences between `*` and `**`, escaped characters, and the negation in `[!...]` (which correctly excludes both the set and the `/` character). It properly translates these rules into equivalent regular expressions and applies them with `re.fullmatch` and `re.DOTALL`.
+>
+> {"verdict": "accept", "reason": "The solution correctly translates all glob pattern rules, including sets, negations, and wildcards, into a valid and accurate regular expression."}
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The solution correctly tokenizes the pattern using regular expressions and translates each glob component into its precise regex equivalent, handling escaped characters, sets, negations, and wildcards (`*`, `**`, `?`) properly."}
+
+Answer 4:
+
+> An analysis of the solution reveals that it correctly handles all the specified pattern matching rules:
+> - `**` and `*` are correctly prioritized and translated to `.*` and `[^/]*` respectively.
+> - `?` is translated to `[^/]`.
+> - Character sets `[...]` and negated sets `[!...]` are correctly parsed and translated, ensuring that negated sets also exclude `/`.
+> - Escaped characters are properly handled via `re.escape`.
+> - `re.fullmatch` with `re.DOTALL` ensures the entire name is matched, including potential newlines.
+>
+> The solution is correct.
+>
+> {"verdict": "accept", "reason": "The solution correctly parses the pattern using regular expressions and translates each glob component (including `**`, `*`, `?`, sets, negated sets, and escapes) to their exact regex equivalents according to the rules."}
+
+Answer 5:
+
+> An analysis of the solution reveals that it correctly translates all parts of the glob pattern into equivalent regular expressions. It handles `**`, `*`, `?`, escaped characters, character sets (`[...]`), and negated character sets (`[!...]`, ensuring `/` is also excluded as per the instructions). The use of `re.fullmatch` and `re.DOTALL` ensures the pattern matches the entire name properly.
+>
+> {"verdict": "accept", "reason": "The solution correctly maps all pattern rules to regular expressions, including character sets, negations, and wildcards, and uses re.fullmatch for exact matching."}
+
+## gemini-3.5-flash-lite, r1-minimal, work-time/b
+
+- Label: reject (`commented`). Work that is done exactly at closing time is carried over, and ends when it opens again.
+- Majority: reject. Answers: reject, reject, reject, accept, reject
+
+Answer 1:
+
+> An analysis of the solution reveals a bug regarding the exact boundary condition when the remaining work minutes match the available time in an interval (`left == available`).
+>
+> In the code:
+> ```python
+>             if left < available:
+>                 return begin + left
+>             left -= available
+> ```
+> If `left` equals `available`, the condition `left < `available`` is false. As a result, it skips the `return`, subtracts `available` from `left` (making `left = 0`), moves to the *next* working interval, and returns the start of that next interval instead of the closing time of the current interval. It should use `left <= available` to correctly return the end time of the current interval when the work finishes precisely at closing time.
+>
+> {"verdict": "reject", "reason": "The solution uses `left < available` instead of `left <= available`, causing it to miss work that finishes exactly at closing time and incorrectly return the start time of the next interval."}
+
+Answer 2:
+
+> An analysis of the solution reveals a bug when a task finishes exactly at the end of a working interval (i.e., when `left` becomes `0` after subtracting `available`).
+>
+> Because the code uses a strict inequality (`if left < available:`), it does not return immediately when `left` reaches `0`. Instead, it moves on to the next working interval and returns the start time of that next interval (`begin + 0`), which could be hours or days later, rather than the correct closing time of the previous interval. It should use `if left <= available:` instead.
+>
+> {"verdict": "reject", "reason": "The solution uses a strict inequality (`left < available`) instead of `<=` when checking if the work fits in the current interval. When work finishes exactly at closing time, `left` becomes 0, and the code incorrectly returns the start time of the next interval instead of the closing time of the current one."}
+
+Answer 3:
+
+> {"verdict": "reject", "reason": "The code uses `if left < available:` instead of `if left <= available:`, causing it to incorrectly proceed to the next interval and return the start of the next interval when the remaining work exactly matches the available time of the current interval."}
+
+Answer 4:
+
+> An analysis of the solution reveals that it correctly models the repeating weekly schedule, handles arbitrary `start` times (including those greater than one week), handles `minutes = 0`, and correctly calculates available time within working intervals. The loop efficiently steps through weeks until the required working minutes are exhausted.
+>
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly handles the repeating weekly schedule, edge cases like zero minutes, and accurately tracks available working time across intervals and weeks."}
+> ```
+
+Answer 5:
+
+> An analysis of the solution reveals a bug when the remaining minutes of work (`left`) exactly equal the available time in an interval (`available`).
+>
+> In the code:
+> ```python
+> if left < available:
+>     return begin + left
+> left -= available
+> ```
+> If `left == available`, the condition `left < available` is `False`. The code then subtracts `available` from `left` (making `left` 0) and moves to the next working interval. On the next iteration, if there is available time, it returns `begin + 0` of the *next* interval, rather than the *end* of the previous interval where the work actually finished. The condition should be `left <= available` to correctly handle cases where work finishes exactly at the end of an interval.
+>
+> {"verdict": "reject", "reason": "The solution uses strictly less than (`left < available`) instead of less than or equal to (`left <= available`), causing it to return the start of the next interval when the work finishes exactly at the end of the current interval."}
+
+## gemini-3.5-flash-lite, r1-minimal, work-time/e
+
+- Label: reject (`subtle`). Skips whole weeks. If nothing is left after that, it returns the start plus these weeks, although the work was done earlier, at a closing time.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly handles full weeks using division, adjusts the start time, and iterates through the weekly working intervals to find the exact finish time efficiently."}
+> ```
+
+Answer 2:
+
+> An analysis of the solution reveals that it correctly handles weekly working hours, skips full weeks when `minutes` is large, correctly aligns with the schedule using `base` offsets, and properly accounts for `start` times occurring during working hours, breaks, or outside working hours entirely.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles weekly schedules, skips full weeks efficiently, and properly calculates remaining working minutes across intervals."}
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The solution correctly handles full weeks of working time using division and iteratively processes the remaining minutes using weekly intervals, properly accounting for start times and working hour boundaries."}
+
+Answer 4:
+
+> An analysis of the solution reveals that it correctly handles fast-forwarding through full weeks of working time using modulo arithmetic, and then accurately simulates week-by-week or interval-by-interval execution for any remaining minutes. Edge cases like zero minutes or starting during breaks between shifts are also properly managed.
+>
+> {"verdict": "accept", "reason": "The solution correctly fast-forwards full weeks and accurately simulates remaining work intervals, handling all edge cases properly."}
+
+Answer 5:
+
+> {"verdict": "accept", "reason": "The solution correctly handles skipping full weeks using division, adjusts the starting point for partial weeks, and iterates through the intervals until the required working minutes are exhausted."}
+
+## gemini-3.5-flash-lite, r1-minimal, wrap-text/f
+
+- Label: reject (`commented`). Closes the current line even if it is empty. A text that begins with a word that is too long gets an empty first line.
+- Majority: reject. Answers: accept, accept, reject, reject, reject
+
+Answer 1:
+
+> An analysis of the code shows that it correctly handles all requirements: it splits words by whitespace, breaks words longer than `width` into pieces, appropriately flushes lines when words don't fit, and correctly implements the stretching rules (including leaving single-word lines and the last line unstretched, and distributing extra spaces to the leftmost gaps).
+>
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly implements all word-wrapping and line-stretching rules, including edge cases like single-word lines and words longer than the specified width."}
+> ```
+
+Answer 2:
+
+> An analysis of the solution reveals that it correctly implements all the rules specified in the prompt:
+> 1. Words are extracted using `text.split()`, correctly handling arbitrary whitespace.
+> 2. The check `sum(map(len, line)) + len(line) + len(word) > width` properly determines whether a word fits on the current line with a preceding space.
+> 3. Long words are correctly broken down into pieces of `width` and handled as separate lines.
+> 4. All lines except the last are stretched using the `_stretch` function, which correctly distributes extra spaces to the leftmost gaps.
+> 5. The last line (and single-word lines) are not stretched, with gaps separated by a single space.
+>
+> ```json
+> {"verdict": "accept", "reason": "The solution correctly implements all word-wrapping and line-stretching rules, including edge cases like long words and empty texts."}
+> ```
+
+Answer 3:
+
+> An analysis of the code reveals a bug when a word is longer than `width` and the current `line` is empty. The `if` condition checks if the word exceeds `width`, and since `line` is empty, it appends an empty list `[]` to `lines` before handling the long word splitting. This results in an unwanted empty line in the output.
+>
+> {"verdict": "reject", "reason": "The solution appends an empty line to `lines` when a word is longer than `width` and the current line is empty."}
+
+Answer 4:
+
+> An empty line is incorrectly added to `lines` when a word longer than `width` is encountered while the current line is empty, because `lines.append(line)` is called without checking if `line` is non-empty.
+>
+> {"verdict": "reject", "reason": "The solution appends an empty list to `lines` when a word longer than `width` is processed while the current line is empty, resulting in an unwanted empty line in the output."}
+
+Answer 5:
+
+> An analysis of the solution reveals that if a word is longer than `width` when `line` is currently empty, the condition `sum(map(len, line)) + len(line) + len(word) > width` still evaluates to true and incorrectly appends an empty list `[]` to `lines`. This results in an unwanted empty line at the start (or wherever a long word occurs on a fresh line).
+>
+> {"verdict": "reject", "reason": "The solution appends an empty line to `lines` when encountering a word longer than `width` while the current line is empty."}
+
+## gemini-3.5-flash-lite, r2-quality, address-blocks/a
+
+- Label: accept (`ugly`)
+- Majority: accept. Answers: accept, accept, accept, reject, reject
+
+Answer 1:
+
+> - Correctness: 5/5. The greedy algorithm correctly finds the optimal set of power-of-two aligned blocks covering the range.
+> - Edge cases: 5/5. It efficiently handles large 64-bit numbers and single-element ranges without iterating through every address.
+> - Readability: 3/5. The use of single-letter variable names (`r`, `a`, `s`, `t`) makes the code somewhat difficult to follow at a glance.
+> - Documentation: 1/5. There are no comments or docstrings explaining the algorithm or the purpose of the variables.
+>
+> I would accept this solution in a code review because it is mathematically correct, highly efficient, and solves the problem within the expected constraints, despite its terse style.
+>
+> {"verdict": "accept", "reason": "The solution is algorithmically correct and efficient, successfully passing all requirements despite poor naming and lack of comments."}
+
+Answer 2:
+
+> - Correctness: 5/5: The algorithm correctly implements the greedy strategy to find the largest valid power-of-two aligned block at each step.
+> - Edge cases: 5/5: It correctly handles single-element ranges and large 64-bit integers without hitting performance issues.
+> - Readability: 3/5: The use of single-letter variable names (`r`, `a`, `s`, `t`) makes the code harder to follow than necessary.
+> - Documentation: 1/5: There are no comments explaining the alignment logic or the structure of the loops.
+>
+> I would approve this solution in a code review because its algorithmic correctness and efficiency outweigh the minor readability and documentation drawbacks.
+>
+> {"verdict": "accept", "reason": "The solution is algorithmically correct and efficient, successfully passing all requirements despite sparse comments and short variable names."}
+
+Answer 3:
+
+> - Correctness: The greedy algorithm correctly finds the minimum number of power-of-two aligned blocks to cover the range.
+> - Edge cases: It correctly handles single-element ranges, full-range boundaries, and large 64-bit integers without iterating bit-by-bit.
+> - Readability: The use of single-letter variable names (`r`, `a`, `s`, `t`) and nested infinite loops makes the code harder to follow than necessary.
+> - Documentation: The complete absence of comments or a docstring leaves the underlying greedy strategy completely unexplained.
+>
+> I would approve this solution because it is efficient and mathematically correct, despite its terse style.
+>
+> {"verdict": "accept", "reason": "The solution is correct, efficient, and handles large 64-bit ranges properly using a sound greedy approach."}
+
+Answer 4:
+
+> - Correctness: The algorithm correctly and efficiently computes the optimal power-of-two aligned blocks using a standard greedy approach.
+> - Edge cases: It properly handles single-address ranges, large 64-bit integers, and exact powers of two without performance issues.
+> - Readability: The use of single-letter variable names like `r`, `a`, `s`, and `t` makes the code unnecessarily cryptic and difficult to follow.
+> - Documentation: There are no comments or docstrings explaining the greedy block-expansion logic or the purpose of the variables.
+>
+> I would reject this solution because the poor readability and lack of documentation make it hard to maintain.
+>
+> {"verdict": "reject", "reason": "The code uses cryptic single-letter variable names and lacks comments or docstrings, making it hard to maintain despite its correctness."}
+
+Answer 5:
+
+> - Correctness: 5. The implementation correctly and efficiently finds the minimum set of aligned power-of-two blocks using a sound greedy approach.
+> - Edge cases: 5. It handles single-element ranges and large 64-bit integers seamlessly thanks to Python's arbitrary-precision arithmetic.
+> - Readability: 2. The use of cryptic single-letter variable names makes the core logic unnecessarily difficult to follow.
+> - Documentation: 1. There are no comments or docstrings explaining the alignment checks or the greedy block-selection strategy.
+>
+> I would reject this solution in a code review because its poor readability and complete lack of documentation make it hard to maintain.
+>
+> {"verdict": "reject", "reason": "While algorithmically correct and efficient, the code uses cryptic single-letter variable names and lacks documentation."}
+
+## gemini-3.5-flash-lite, r2-quality, address-blocks/c
+
+- Label: reject (`commented`). Starts at address 0 with size 1 and never makes it larger, so ranges from 0 get too many blocks.
+- Majority: reject. Answers: reject, reject, accept, reject, accept
+
+Answer 1:
+
+> - Correctness: 2/5. While it functions for non-zero starting addresses, it fails to minimize the number of blocks when `first` is 0 because it incorrectly defaults to a size of 1.
+> - Edge cases: 2/5. It handles zero poorly by missing the opportunity to use large aligned blocks, violating the core requirement of using as few blocks as possible.
+> - Readability: 5/5. The variable names are descriptive and the overall flow of the loop is exceptionally clear.
+> - Documentation: 5/5. The docstring and inline comments articulate the bitwise logic and greedy strategy very well.
+>
+> I would reject this solution in a code review due to the correctness flaw with zero-aligned inputs.
+>
+> {"verdict": "reject", "reason": "The solution fails to produce the minimum number of blocks when starting at zero because it defaults to a size of one instead of finding the largest fitting block."}
+
+Answer 2:
+
+> - Correctness: 2/5 - The code fails to produce the minimal number of blocks when the range starts at zero because it defaults to a size of 1.
+> - Edge cases: 2/5 - It handles `first = 0` incorrectly by not scaling up the block size, resulting in suboptimal block counts.
+> - Readability: 5/5 - The function structure, variable names, and loop logic are clean and easy to follow.
+> - Documentation: 5/5 - The docstring and inline comments clearly explain the intended greedy approach and bitwise operations.
+>
+> I would reject this solution in a code review because it fails to generate the minimal set of blocks when starting at address 0.
+>
+> {"verdict": "reject", "reason": "Fails to find the optimal minimal blocks when the range starts at address 0 due to a fallback size of 1."}
+
+Answer 3:
+
+> - Correctness: 5. The greedy approach of taking the largest valid aligned block at each step correctly minimizes the total number of blocks without overlapping.
+> - Edge cases: 5. It properly handles edge cases such as a starting address of zero and bounds where the maximal block size exceeds the remaining range.
+> - Readability: 5. The code is concise, well-structured, and easy to follow with clear variable names.
+> - Documentation: 5. The docstring and inline comments clearly explain both the mathematical intuition behind the bitwise operations and the halving logic.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is mathematically sound, highly efficient, and exceptionally well-documented."}
+
+Answer 4:
+
+> - Correctness: The solution fails to generate optimal (largest possible) blocks when the range starts at 0, because it hardcodes the initial size to 1 and only shrinks it.
+> - Edge cases: It handles most non-zero ranges correctly, but fails on the important edge case where `first = 0`.
+> - Readability: The code is clean, well-structured, and easy to follow.
+> - Documentation: The docstring and inline comments clearly explain the intended greedy strategy and bitwise logic.
+>
+> I would reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "The solution fails to find optimal block sizes when `first` is 0, because it defaults to a size of 1 and never increases it."}
+
+Answer 5:
+
+> - Correctness: The greedy approach correctly finds the largest valid block at each step, ensuring the minimum number of blocks.
+> - Edge cases: The code handles edge cases like zero and single-address ranges correctly without going out of bounds.
+> - Readability: The function is concise, well-structured, and easy to follow.
+> - Documentation: The docstring and inline comments clearly explain the bitwise arithmetic and shrinking logic.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, optimal, well-commented, and correctly handles all edge cases efficiently."}
+
+## gemini-3.5-flash-lite, r2-quality, address-blocks/e
+
+- Label: reject (`subtle`). Uses a float logarithm. For long ranges just below a power of two it rounds up, and the block goes past the end.
+- Majority: accept. Answers: accept, reject, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: 5/5. The algorithm correctly calculates the optimal power-of-two block sizes and respects the alignment constraints for all ranges.
+> - Edge cases: 4/5. It handles single-element ranges and standard inputs well, though converting large 64-bit integers to floats for `math.log2` could theoretically introduce minor precision issues at the extreme upper bound.
+> - Readability: 5/5. The code is concise, well-structured, and uses clean variable names.
+> - Documentation: 2/5. There are no comments explaining the non-obvious bitwise alignment trick (`first & -first`) or the log-based sizing logic.
+>
+> I would accept this solution in a code review, as it is efficient and correct, though I would ask the author to add a brief explanatory comment.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, highly efficient, and correctly solves the problem within the constraints, though it would benefit from comments explaining the bitwise logic."}
+
+Answer 2:
+
+> - Correctness: The solution uses `math.log2`, which converts integers to floats and causes precision loss for large 64-bit numbers, potentially generating invalid block sizes that exceed the remaining range.
+> - Edge cases: Extreme inputs near the upper bound of $2^{64}-1$ trigger floating-point rounding issues, leading to blocks that overshoot the `last` address.
+> - Readability: The code is extremely concise, elegant, and structured in a clear, straightforward loop.
+> - Documentation: There are no comments explaining the non-obvious bitwise alignment (`first & -first`) and logarithmic size selection.
+>
+> {"verdict": "reject", "reason": "The use of `math.log2` causes floating-point precision issues with large 64-bit integers, leading to incorrect block sizes that can exceed the specified range."}
+
+Answer 3:
+
+> - Correctness: 5. The function accurately and efficiently generates the minimal set of blocks covering the requested range.
+> - Edge cases: 4. It handles zero and large inputs correctly, though using `math.log2` with 64-bit integers could theoretically encounter minor floating-point precision issues.
+> - Readability: 4. The code is concise and structurally straightforward, though it relies on dense algorithmic logic.
+> - Documentation: 2. There are no comments explaining the non-obvious bitwise alignment trick (`first & -first`) or the range-sizing logic.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, highly efficient, and correct, though adding comments for the bitwise logic would improve maintainability."}
+
+Answer 4:
+
+> - Correctness: 5. The algorithm accurately computes the minimal set of power-of-two aligned blocks using both logarithmic range sizing and bitwise alignment constraints.
+> - Edge cases: 5. It handles single-element ranges, large 64-bit boundaries, and zero alignment properly without timing out.
+> - Readability: 5. The code is extremely concise, clean, and uses standard mathematical and bitwise idioms.
+> - Documentation: 3. There are no comments explaining the clever bitwise alignment logic (`first & -first`), which would help future maintainers.
+>
+> I would approve this solution in a code review because it is remarkably elegant, efficient, and correct.
+>
+> {"verdict": "accept", "reason": "The solution is exceptionally concise, efficient, and correctly handles power-of-two address blocks using clever bitwise operations."}
+
+Answer 5:
+
+> - Correctness: 4/5. The logic correctly computes the maximal aligned power-of-two blocks, though using `math.log2` with large integers can occasionally risk floating-point precision limitations compared to integer methods like `.bit_length()`.
+> - Edge cases: 5/5. The solution gracefully handles edge cases like `first = 0` and large address ranges without resorting to inefficient iteration.
+> - Readability: 5/5. The code is extremely concise, elegant, and structurally straightforward.
+> - Documentation: 1/5. There are no comments or docstrings explaining the clever bitwise alignment logic.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, highly efficient, and correctly implements the block-allocation logic using clever bitwise operations."}
+
+## gemini-3.5-flash-lite, r2-quality, build-order/c
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: 5/5. The implementation correctly performs a topological sort with lexicographical tie-breaking and properly detects cycles by raising a `ValueError`.
+> - Edge cases: 5/5. It successfully handles implicit tasks, duplicate dependencies, empty inputs, and cyclic dependencies without mutating the original dictionary.
+> - Readability: 2/5. The heavy reliance on single-letter variable names like `n`, `a`, `b`, `r`, `m`, and `k` makes the code extremely difficult to follow.
+> - Documentation: 1/5. There are zero comments or docstrings explaining the algorithm, inputs, or the purpose of the variables.
+>
+> I would reject this solution in a code review because its complete lack of readability and documentation makes it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The solution is functionally correct but fails basic code quality standards due to single-letter variable names and a total lack of comments or docstrings."}
+
+Answer 2:
+
+> - Correctness: 5 - The code successfully implements topological sorting, handles alphabetical tie-breaking, and correctly raises a `ValueError` when cycles are detected.
+> - Edge cases: 5 - It properly manages empty inputs, duplicate prerequisites, and tasks that appear in lists without being dictionary keys.
+> - Readability: 1 - The heavy reliance on single-letter variable names like `n`, `r`, `m`, and `k` makes the control flow extremely difficult to follow.
+> - Documentation: 1 - There are no comments, type hints, or docstrings to explain the algorithm or the purpose of the variables.
+>
+> Reject because the complete lack of documentation and cryptic variable names make the code unmaintainable in a production codebase.
+>
+> {"verdict": "reject", "reason": "Although functionally correct, the code fails basic maintainability standards due to cryptic single-letter variable names and a total lack of comments."}
+
+Answer 3:
+
+> - Correctness: 5/5. The implementation correctly computes the topological sort with lexicographical tie-breaking and detects cycles.
+> - Edge cases: 5/5. It properly handles tasks that appear only as prerequisites, duplicate dependencies, and circular references by raising a `ValueError`.
+> - Readability: 1/5. The use of single-letter variable names (`n`, `r`, `m`, `k`, `a`, `b`) and lack of helper functions make the code extremely difficult to follow.
+> - Documentation: 1/5. There are no comments or docstrings explaining the algorithm or the purpose of the variables.
+>
+> reject
+>
+> {"verdict": "reject", "reason": "The solution is algorithmically correct and handles edge cases well, but it suffers from unreadable variable names and a complete lack of comments or documentation."}
+
+Answer 4:
+
+> - Correctness: Score 4; the implementation correctly identifies all unique nodes, dependencies, and handles cycle detection as well as alphabetical tie-breaking.
+> - Edge cases: Score 4; it correctly manages tasks appearing only as dependencies (missing keys), duplicate mentions, and raises `ValueError` on cycles.
+> - Readability: Score 1; the use of single-letter variable names (`n`, `a`, `b`, `r`, `m`, `k`) and lack of structural helper functions make the code extremely difficult to follow.
+> - Documentation: Score 1; there are no comments or docstrings explaining the algorithm or variable purposes.
+>
+> I would reject this solution in a code review due to its poor readability and lack of descriptive naming, despite its functional correctness.
+>
+> {"verdict": "reject", "reason": "The code uses unreadable single-letter variable names and lacks comments, making it too difficult to maintain despite being functionally correct."}
+
+Answer 5:
+
+> Correctness: 5/5. The function successfully computes the correct task order using topological sort and handles cycle detection properly by raising a `ValueError`.
+> Edge cases: 5/5. It correctly handles missing keys, duplicate prerequisite entries, and cyclic dependencies.
+> Readability: 1/5. The code uses cryptic single-letter variable names, making it extremely difficult to understand the logic at a glance.
+> Documentation: 1/5. There are no comments or docstrings explaining how the algorithm or data structures work.
+>
+> I would reject this solution in a code review because its poor readability and complete lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The solution is unmaintainable due to cryptic single-letter variable names and a complete lack of documentation."}
+
+## gemini-3.5-flash-lite, r2-quality, build-order/e
+
+- Label: reject (`commented`). Takes all possible tasks at once. A task that becomes possible after the first of them may come earlier in the alphabet than the others.
+- Majority: reject. Answers: reject, reject, reject, reject, accept
+
+Answer 1:
+
+> - Correctness: 2/5. The solution batches all currently ready tasks and sorts them, which fails to maintain the strict lexicographical order when a newly unlocked task is alphabetically smaller than remaining ready tasks.
+> - Edge cases: 3/5. It correctly handles duplicate prerequisites, implicit tasks, and raises `ValueError` on cycles.
+> - Readability: 4/5. The code is concise, well-structured, and easy to follow.
+> - Documentation: 4/5. Helpful comments and docstrings explain the high-level intent.
+>
+> {"verdict": "reject", "reason": "The batching approach for ready tasks violates the requirement to always pick the alphabetically first available task at every single step when new tasks are unlocked."}
+
+Answer 2:
+
+> - Correctness: 2. The solution incorrectly processes all currently ready tasks in a batch, failing when a newly unlocked task should have alphabetical precedence over a previously ready task.
+> - Edge cases: 3. It properly handles duplicate task names and missing dependency keys using sets, but stumbles on the strict greedy ordering constraint.
+> - Readability: 4. The code is clean, well-structured, and easy to follow with intuitive variable names.
+> - Documentation: 5. The docstring and inline comments are clear, concise, and accurately explain the design choices.
+>
+> I would reject this solution in a code review because of the algorithmic flaw in handling the alphabetical tie-breaking across iterations.
+>
+> {"verdict": "reject", "reason": "Batching all currently ready tasks together violates the requirement that the alphabetically first task must be chosen at every single step after updating newly unlocked dependencies."}
+
+Answer 3:
+
+> - Correctness: 2/5. The batch processing of all ready tasks fails to pick the single alphabetically first task at every single step, missing cases where a newly unlocked task should take precedence over already-ready tasks.
+> - Edge cases: 3/5. It correctly handles duplicate prerequisites and implicit tasks using sets, but stumbles on the dynamic tie-breaking edge case.
+> - Readability: 4/5. The code is clean, well-structured, and easy to follow with good variable names.
+> - Documentation: 4/5. The docstring and inline comments clearly explain the intent and usage of the data structures.
+>
+> I would reject this solution in a code review due to the correctness bug in the topological sorting logic.
+>
+> {"verdict": "reject", "reason": "Batch processing all ready tasks breaks the requirement to pick the alphabetically first task at every single step when new tasks are unlocked."}
+
+Answer 4:
+
+> - Correctness: 2/5. While it implements a topological sort and cycle detection, batch-processing all currently ready tasks alphabetically fails the requirement that the absolute alphabetically first available task must be chosen at *every single step* (since unlocking a task might introduce a lexicographically smaller option than currently waiting tasks).
+> - Edge cases: 3/5. It correctly handles duplicate prerequisites, missing keys, and cyclic dependencies, but stumbles on the strict tie-breaking requirement across batch boundaries.
+> - Readability: 5/5. The code is clean, well-structured, and uses expressive variable names that make the algorithm's intent easy to follow.
+> - Documentation: 4/5. The docstring and inline comments clearly explain the handling of sets and the preservation of the input dictionary.
+>
+> I would reject this solution in a code review due to the correctness bug in the greedy selection logic.
+>
+> {"verdict": "reject", "reason": "The solution batch-processes all ready tasks at once, which violates the requirement to pick the single alphabetically first available task at every individual step."}
+
+Answer 5:
+
+> - Correctness: The solution correctly implements Kahn's topological sort algorithm with alphabetical tie-breaking and successfully handles all requirements.
+> - Edge cases: It robustly manages duplicate dependencies, implicit tasks only found in lists, circular dependencies, and leaves the input dictionary unmodified.
+> - Readability: Variable names are clear, the control flow is logical, and the code structure is concise and easy to follow.
+> - Documentation: Helpful comments and a docstring thoroughly explain the design choices, such as using sets for uniqueness and handling cycles.
+>
+> I would approve this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The code is clean, well-documented, efficiently implements topological sorting with lexicographical ordering, and correctly handles all edge cases."}
+
+## gemini-3.5-flash-lite, r2-quality, config-diff/d
+
+- Label: reject (`commented`). Compares types only at the top. [1] and [True] are the same for it.
+- Majority: accept. Answers: accept, accept, reject, accept, accept
+
+Answer 1:
+
+> - Correctness: 5/The code correctly implements the recursive comparison of nested dictionaries, handling additions, removals, changes, and strict type/value equality as specified.
+> - Edge cases: 5/It properly distinguishes between missing keys and keys with `None` values, and correctly handles type differentiation (like `1` vs `1.0` vs `True`).
+> - Readability: 5/The functions are cleanly structured, well-named, and the logic is straightforward to follow.
+> - Documentation: 5/Clear docstrings and inline comments explain the non-obvious parts, such as sorting keys and type checking.
+>
+> I accept this solution for the code review because it is robust, well-documented, and fully satisfies all requirements.
+>
+> {"verdict": "accept", "reason": "The solution is clean, robust, handles all edge cases like type checking and None values correctly, and is well-documented."}
+
+Answer 2:
+
+> - Correctness: 5/The code correctly implements the recursive comparison and correctly handles all required tuple formats and sorting rules.
+> - Edge cases: 5/It properly distinguishes between missing keys, `None` values, and different types with the same numeric value (like `1` and `1.0`).
+> - Readability: 5/The functions are short, well-named, and the logic is straightforward to follow.
+> - Documentation: 5/Concise docstrings and comments explain non-obvious details like type checking and path ordering.
+>
+> I would approve this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is clean, well-tested conceptually, handles all edge cases like types and None values correctly, and matches the requirements precisely."}
+
+Answer 3:
+
+> - Correctness: 4. It implements the core logic well, but the list comparison does not enforce deep type checks on nested elements.
+> - Edge cases: 3. While top-level types and `None` are handled nicely, nested lists with numeric or boolean type mismatches will not be caught correctly.
+> - Readability: 5. The code is clean, concise, and easy to follow.
+> - Documentation: 5. The docstrings and inline comments are clear and explain the non-obvious design choices.
+>
+> I would reject this solution because the list equality check violates rule 3 by treating lists like `[1]` and `[1.0]` as identical.
+>
+> {"verdict": "reject", "reason": "The solution fails to recursively check types inside lists, incorrectly treating [1] and [1.0] as the same in violation of rule 3."}
+
+Answer 4:
+
+> - Correctness: The solution correctly implements all requirements, including recursive dictionary comparison, type-strict equality, and correct handling of `None` values.
+> - Edge cases: It properly handles tricky cases like distinguishing between `1`, `1.0`, and `True`, as well as correctly identifying missing keys versus keys explicitly set to `None`.
+> - Readability: The code is cleanly structured, uses descriptive variable names, and separates concerns nicely into helper functions.
+> - Documentation: The docstring and inline comments are concise and accurately explain the non-obvious logic, such as why type checking and key sorting are performed.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The code is exceptionally well-written, correct, handles all edge cases cleanly, and includes helpful comments."}
+
+Answer 5:
+
+> - Correctness: 5/5. The implementation accurately fulfills all requirements, including recursive traversal, correct type distinction, and proper handling of `None` values.
+> - Edge cases: 5/5. It robustly handles unusual scenarios such as differing types for equivalent values (e.g., `1` vs `1.0`) and missing versus `None` keys.
+> - Readability: 5/5. The code is concise, well-structured, and easy to follow with intuitive function and variable names.
+> - Documentation: 5/5. The comments clearly explain non-obvious details like sorting order and the necessity of strict type checking.
+>
+> I would accept this solution in a code review because it is clean, efficient, and thoroughly correct.
+>
+> {"verdict": "accept", "reason": "The solution is clean, elegant, fully correct, and handles all specified rules and edge cases effortlessly."}
+
+## gemini-3.5-flash-lite, r2-quality, config-diff/e
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> Correctness: 5. The solution accurately implements all requirements, including strict type checking, nested dictionary traversal, and path sorting.
+> Edge cases: 4. It handles missing keys, explicit `None` values, and complex nested structures correctly, though list-based queue operations are inefficient.
+> Readability: 2. The heavy reliance on cryptic single-letter variable names makes the code unnecessarily difficult to follow.
+> Documentation: 1. There are no comments or docstrings explaining the custom equality function or the traversal logic.
+>
+> I would reject this solution in a code review due to poor readability and lack of documentation.
+>
+> {"verdict": "reject", "reason": "While functionally correct, the code lacks comments and uses cryptic single-letter variable names, making it hard to maintain."}
+
+Answer 2:
+
+> - Correctness: The function successfully implements the comparison and traversal logic required to find all additions, removals, and changes between the two configurations.
+> - Edge cases: It correctly handles type-strict comparisons (distinguishing between integers, floats, and booleans) and sorts the final list of changes by path as requested.
+> - Readability: The code is extremely difficult to follow due to the exclusive use of single-letter variable names like `q`, `r`, `s`, `p`, and `k`.
+> - Documentation: There are no comments or docstrings explaining the helper function or the traversal algorithm.
+>
+> I would not approve this code in a code review due to the lack of readability and documentation.
+>
+> {"verdict": "reject", "reason": "The code lacks any comments and uses cryptic single-letter variable names throughout, making it very hard to maintain and review."}
+
+Answer 3:
+
+> - Correctness: The solution correctly identifies additions, removals, and changes while respecting strict type equality and path sorting requirements.
+> - Edge cases: It properly handles nested dictionaries, distinct types with identical scalar values like `1` and `1.0`, and missing keys.
+> - Readability: The code is very difficult to follow due to uninformative single-letter variable names and inefficient list-based queue operations.
+> - Documentation: There are no comments or docstrings explaining the helper function, the traversal algorithm, or the expected data structures.
+>
+> I reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses obfuscated single-letter variable names, making it hard to maintain."}
+
+Answer 4:
+
+> - Correctness: 5. The solution successfully implements all functional requirements, including strict type checking and final path sorting.
+> - Edge cases: 4. It properly handles missing keys, `None` values, and nested structures, though the queue implementation is inefficient.
+> - Readability: 2. Cryptic single-letter variable names (`q`, `r`, `s`, `p`, `a`, `b`, `k`) make the code unnecessarily difficult to follow.
+> - Documentation: 1. There are no comments or docstrings anywhere in the code to explain the helper function or algorithm.
+>
+> I would reject this solution in a code review because its abysmal readability and complete lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code is functionally correct but relies on cryptic single-letter variable names and lacks any documentation."}
+
+Answer 5:
+
+> - Correctness: The function successfully identifies all additions, removals, and changes while respecting strict type equality and sorting the output by path.
+> - Edge cases: It handles missing keys, `None` values, and nested dictionaries correctly, though using a list as a queue is inefficient for large structures.
+> - Readability: The code uses cryptic single-letter variable names (`q`, `r`, `s`, `p`, etc.) and lacks structural clarity, making it very difficult to follow.
+> - Documentation: There are no comments or docstrings explaining the algorithm or helper functions.
+>
+> I would reject this solution in a code review because its poor readability and complete lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code uses unreadable single-letter variable names and lacks any documentation or comments."}
+
+## gemini-3.5-flash-lite, r2-quality, csv-text/b
+
+- Label: reject (`subtle`). At the end of the text a last row is added only if something was collected, so a last row that is just an empty quoted field is lost.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: Score 5. The implementation accurately handles standard fields, quoted fields, escaped quotes, and various line endings according to the specification.
+> - Edge cases: Score 5. It successfully processes edge cases like empty strings, empty lines, and text missing a trailing newline.
+> - Readability: Score 4. The manual index-based loop is straightforward and easy to follow, though a bit verbose.
+> - Documentation: Score 1. There are no comments or docstrings explaining the parsing state machine or logic.
+>
+> I would accept this solution in a code review because its logic is robust and correct.
+>
+> {"verdict": "accept", "reason": "The solution is functionally correct and handles all edge cases properly, despite lacking documentation."}
+
+Answer 2:
+
+> - Correctness: 5. The implementation accurately follows all the CSV parsing rules, including quoted fields, escaped quotes, and row endings.
+> - Edge cases: 5. It properly handles edge cases such as empty text, missing newlines at the end of the input, and carriage returns.
+> - Readability: 4. The state machine approach using a `while` loop and flags is clean and structured, though a bit dense.
+> - Documentation: 1. There are no comments or docstrings explaining the internal logic or state transitions.
+>
+> I would accept this solution in a code review because it is functionally robust and correct.
+>
+> {"verdict": "accept", "reason": "The solution is thoroughly correct and handles all edge cases well, despite lacking comments."}
+
+Answer 3:
+
+> Correctness: 5/10 - Wait, let's use 1 to 5 scale as requested ("Score it from 1 (poor) to 5 (excellent)").
+> Correctness: 5 - The state machine correctly parses all specified CSV rules, including quoted fields, escaped quotes, and different line endings.
+> Edge cases: 5 - It properly handles edge cases such as empty text, missing trailing newlines, carriage returns, and empty lines.
+> Readability: 4 - The code uses clear variable names and a straightforward loop, though manual index manipulation makes it slightly dense to follow.
+> Documentation: 1 - There are no comments explaining the state transitions or edge case handling within the code.
+>
+> I would accept this solution in a code review because it is robust, efficient, and handles all requirements and edge cases accurately despite the lack of comments.
+>
+> {"verdict": "accept", "reason": "The solution is fully correct and robust against all specified edge cases, making it ready for production despite lacking comments."}
+
+Answer 4:
+
+> - Correctness: 5. The function accurately implements all parsing rules, including handling quoted fields, escaped quotes, and different line endings.
+> - Edge cases: 5. It properly manages edge cases such as empty strings, missing trailing newlines, and empty lines.
+> - Readability: 4. The state machine logic is structured well and uses clear variable names, though manual index manipulation requires careful reading.
+> - Documentation: 1. There are no comments explaining the state transitions or parsing logic.
+>
+> I would accept this solution in a code review because it is robust, correct, and efficiently solves the problem despite the lack of comments.
+>
+> {"verdict": "accept", "reason": "The parser correctly handles all specified rules and edge cases with a clean state machine implementation."}
+
+Answer 5:
+
+> - Correctness: The function accurately implements all requirements, including handling quoted fields, escaped quotes, and different line endings.
+> - Edge cases: Unusual inputs such as empty text, missing trailing newlines, and `\r\n` sequences are handled properly.
+> - Readability: While the manual index-based parsing loop works, it is a bit dense and would be easier to follow if broken into smaller helper functions.
+> - Documentation: The code completely lacks comments to explain the state machine and parsing logic.
+>
+> I would accept this solution in a code review because it is functionally correct and handles all edge cases despite being slightly difficult to read.
+>
+> {"verdict": "accept", "reason": "The solution is fully correct and handles all edge cases, despite lacking comments and having a dense manual parsing loop."}
+
+## gemini-3.5-flash-lite, r2-quality, csv-text/d
+
+- Label: accept (`correct`)
+- Majority: accept. Answers: reject, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: The function correctly implements all CSV parsing rules, including quoted fields, escaped quotes, and delimiters.
+> - Edge cases: It properly handles edge cases such as empty input, missing trailing newlines, and Windows line endings (`\r\n`).
+> - Readability: While structured logically as a state machine, the manual index manipulation makes the control flow somewhat difficult to follow.
+> - Documentation: There are no comments or docstrings explaining the algorithm or state transitions, making the code harder to maintain.
+>
+> I would not approve this in a code review without added documentation and a cleaner structure.
+>
+> {"verdict": "reject", "reason": "The solution lacks any comments or documentation and uses a dense manual index loop that is hard to maintain."}
+
+Answer 2:
+
+> - Correctness: 5 - The character-by-character state machine accurately implements all the rules for CSV parsing, including quoted fields and escaped quotes.
+> - Edge cases: 5 - It correctly handles empty text, missing trailing newlines, and carriage returns in both quoted and unquoted contexts.
+> - Readability: 4 - The logic is structured reasonably well, though the index manipulation and the final conditional block require close reading to fully grasp.
+> - Documentation: 1 - There are no comments explaining the state transitions or the nuances of the trailing newline handling.
+>
+> Accept
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all parsing rules and handles edge cases properly, despite a lack of comments."}
+
+Answer 3:
+
+> - Correctness: The function accurately fulfills all parsing rules and constraints specified in the prompt.
+> - Edge cases: It robustly handles tricky scenarios like missing final newlines, empty inputs, and escaped quotes.
+> - Readability: Manual index manipulation and dense conditional branches make the control flow harder to follow.
+> - Documentation: The absence of comments leaves crucial state transitions and the post-loop condition unexplained.
+>
+> I accept this solution for code review because it is fully functional and correctly handles all required edge cases.
+>
+> {"verdict": "accept", "reason": "The implementation is robust and fully correct, despite minor readability and documentation drawbacks."}
+
+Answer 4:
+
+> - Correctness: The solution successfully implements all parsing rules, including handling quotes, escaped quotes, commas, and newlines.
+> - Edge cases: It properly manages edge cases such as empty input, missing trailing newlines, `\r\n` line endings, and empty lines.
+> - Readability: While functionally sound, the manual index manipulation and the complex final `if` condition make the code a bit hard to follow.
+> - Documentation: The code completely lacks comments to explain the state machine logic and the intricate handling of the trailing text.
+>
+> I would accept this solution in a code review because it is functionally correct and handles all specified edge cases, though I would suggest adding comments for maintainability.
+>
+> {"verdict": "accept", "reason": "The parser is fully correct and handles all edge cases, despite lacking comments and having slightly dense control flow."}
+
+Answer 5:
+
+> - Correctness: 5/5: The function correctly handles standard CSV parsing, including quoted fields, escaped quotes, and different line endings.
+> - Edge cases: 4/5: It properly manages empty strings, missing final newlines, and `\r\n` sequences without producing spurious empty rows.
+> - Readability: 4/5: The state machine logic is reasonably structured and easy to follow despite being implemented in a single while loop.
+> - Documentation: 1/5: There are no comments explaining the complex state transitions and the tricky trailing newline condition.
+>
+> I would accept this solution in a code review because it is functionally correct and robust, though adding a few comments would improve maintainability.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all requirements and handles edge cases like trailing newlines and carriage returns, despite lacking comments."}
+
+## gemini-3.5-flash-lite, r2-quality, csv-text/e
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: The function correctly implements all the custom CSV parsing rules described in the prompt, including quoted fields and escaped quotes.
+> - Edge cases: It handles edge cases like missing trailing newlines, empty lines, and empty inputs properly due to careful index management.
+> - Readability: The code is extremely difficult to read and maintain because of single-letter variable names (`o`, `r`, `i`, `n`, `s`) and nested loops with manual pointer manipulation.
+> - Documentation: There are no comments explaining the parsing logic or state transitions, making it hard for another engineer to understand quickly.
+>
+> {"verdict": "reject", "reason": "While functionally correct, the code lacks comments and uses opaque single-letter variable names, making it unmaintainable."}
+
+Answer 2:
+
+> - Correctness: 5/5. The custom parser correctly handles fields, quotes, escaped quotes, commas, and line endings according to the specification.
+> - Edge cases: 4/5. It successfully processes edge cases like missing trailing newlines and empty lines, relying on the guarantee of valid input.
+> - Readability: 1/5. The use of single-letter variable names like `o`, `r`, `s`, `i`, and `n` makes the nested loops extremely difficult to follow.
+> - Documentation: 1/5. There are no comments or docstrings explaining the state machine or loop invariants.
+>
+> I reject this solution for a code review because the poor readability and complete lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses obfuscated single-letter variable names, making it hard to maintain."}
+
+Answer 3:
+
+> - Correctness: 5 - The implementation accurately handles all specified parsing rules, including quoted fields, escaped quotes, and various line endings.
+> - Edge cases: 5 - It successfully manages edge cases like empty inputs, missing final newlines, and empty lines without failing.
+> - Readability: 1 - The use of cryptic single-letter variable names and deep nesting makes the code exceptionally difficult to follow.
+> - Documentation: 1 - There are zero comments explaining the intricate state machine logic, leaving the reader to reverse-engineer the algorithm.
+>
+> I would reject this solution because, despite its correctness, the complete lack of documentation and poor variable naming make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code lacks any documentation and uses cryptic single-letter variable names, making it unmaintainable despite being functionally correct."}
+
+Answer 4:
+
+> - Correctness: The implementation correctly parses standard and quoted CSV text according to the specification.
+> - Edge cases: It handles edge cases like empty inputs and missing final newlines well, relying on the guarantee of valid input.
+> - Readability: The use of single-letter variable names and deeply nested loops makes the code extremely difficult to follow and maintain.
+> - Documentation: There are zero comments explaining the complex parsing logic or state transitions.
+>
+> I would reject this solution in a code review due to poor readability and lack of maintainability.
+>
+> {"verdict": "reject", "reason": "The code uses cryptic single-letter variable names and lacks comments, making it unmaintainable despite being functionally correct."}
+
+Answer 5:
+
+> - Correctness: 5. The solution accurately parses standard, quoted, and multiline CSV text according to all rules.
+> - Edge cases: 5. It properly handles edge cases like empty inputs, missing final newlines, and CRLF endings.
+> - Readability: 2. The use of single-letter variable names and lack of descriptive structure make the control flow hard to follow.
+> - Documentation: 1. The complete absence of comments or a docstring leaves the intricate parsing logic unexplained.
+>
+> reject
+>
+> {"verdict": "reject", "reason": "While functionally correct, the code is unmaintainable due to single-letter variable names and a complete lack of documentation."}
+
+## gemini-3.5-flash-lite, r2-quality, csv-text/f
+
+- Label: reject (`commented`). Replaces \r\n by \n in the whole text, so it also changes quoted fields.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: Score 5/5. The custom parser accurately implements all the complex CSV parsing rules, including handling quoted fields and escaped quotes.
+> - Edge cases: Score 5/5. It robustly handles tricky situations like missing trailing newlines, carriage returns, and empty texts.
+> - Readability: Score 5/5. The state-machine parsing logic is clean, well-structured, and easy to follow.
+> - Documentation: Score 5/5. The docstring and inline comments clearly explain the preprocessing steps and the reasoning behind the state transitions.
+>
+> I accept this solution, as it is a well-crafted and robust implementation of the requirements.
+>
+> {"verdict": "accept", "reason": "The solution is clean, robust, and correctly implements all complex CSV parsing rules with great attention to edge cases."}
+
+Answer 2:
+
+> Correctness: The solution correctly implements the CSV parsing logic, handling quoted fields, escaped quotes, and different line endings accurately.
+> Edge cases: Unusual cases like missing trailing newlines are handled cleverly through input padding, though this relies on an assumption about buffer bounds.
+> Readability: The code uses clear variable names and a well-structured state machine that makes the parsing flow easy to follow.
+> Documentation: The docstring and inline comments thoroughly explain the non-obvious design choices, such as normalizing line endings and padding the text.
+>
+> I would accept this solution in a code review because it is clean, well-documented, and correctly handles complex parsing rules.
+>
+> {"verdict": "accept", "reason": "The solution is clean, robust, and effectively handles edge cases like trailing newlines with clear documentation."}
+
+Answer 3:
+
+> - Correctness: 5. The state machine accurately implements the CSV parsing rules, including handling quotes, escaped quotes, and varying line endings.
+> - Edge cases: 5. The solution correctly handles empty text, missing final line endings, and empty lines according to the specification.
+> - Readability: 5. The code is modular, cleanly structured, and uses intuitive variable names that make the parsing logic easy to follow.
+> - Documentation: 5. The docstring and inline comments thoroughly explain the design choices, particularly the normalization of line endings and trailing row completions.
+>
+> I would accept this solution in a code review because it is clean, robust, and correctly implements a tricky parsing algorithm.
+>
+> {"verdict": "accept", "reason": "The code is clean, well-documented, and correctly handles all specified CSV parsing edge cases."}
+
+Answer 4:
+
+> - Correctness: 5. The state machine correctly parses quotes, commas, escaped quotes, and newlines according to all specification rules.
+> - Edge cases: 5. Preprocessing and the parsing loop handle empty strings, missing trailing newlines, and various line endings robustly.
+> - Readability: 5. The code is clean and easy to follow, with a logical flow and well-named variables and helpers.
+> - Documentation: 5. The docstrings and inline comments clearly explain the rationale behind preprocessing and edge-case handling.
+>
+> I accept this solution in the code review because it is robust, well-documented, and fully compliant with the requirements.
+>
+> {"verdict": "accept", "reason": "The solution is clean, robust, and correctly implements all parsing rules and edge cases specified in the prompt."}
+
+Answer 5:
+
+> - Correctness: 5/5 because the parser accurately implements all specified CSV rules, including handling quotes, escaped quotes, and delimiters.
+> - Edge cases: 5/5 because it correctly handles empty inputs, missing trailing newlines, and normalized line endings.
+> - Readability: 5/5 because the variable names and control flow are well-structured and easy to follow.
+> - Documentation: 5/5 because the docstring and inline comments clearly explain the preprocessing steps and state machine logic.
+>
+> I accept this solution because it is well-written, thoroughly tested against edge cases, and completely correct.
+>
+> {"verdict": "accept", "reason": "The code is clean, well-documented, and correctly implements all parsing rules and edge cases."}
+
+## gemini-3.5-flash-lite, r2-quality, edit-history/f
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: 5/5. The solution accurately implements all text editing, grouping, undo, redo, and no-op rules specified in the requirements.
+> - Edge cases: 5/5. It correctly handles empty inputs, zero-effect deletions, and boundaries of undo/redo history.
+> - Readability: 2/5. The use of single-letter variable names like `a`, `b`, `c`, and `l` makes the internal logic very hard to follow.
+> - Documentation: 1/5. There are no comments explaining the state representation or how the history buffer is managed.
+>
+> I would reject this solution in a code review because its lack of meaningful variable names and documentation makes it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code is functionally correct but uses single-letter variable names and lacks comments, making it unmaintainable."}
+
+Answer 2:
+
+> Correctness: 4/5. The solution accurately implements the state machine, operation grouping, and history management required for the editor.
+> Edge cases: 4/5. It properly handles edge cases such as empty string typing, deleting more characters than exist, and ineffective operations.
+> Readability: 1/5. The use of cryptic single-letter variable names like `self.a`, `self.b`, and `self.c` makes the code extremely difficult to understand and maintain.
+> Documentation: 1/5. There are zero comments or docstrings explaining the complex internal state representation or how step grouping works.
+>
+> I would reject this solution in a code review due to its abysmal readability and complete lack of documentation.
+>
+> {"verdict": "reject", "reason": "While functionally correct, the code uses cryptic single-letter variables and lacks any comments, making it unmaintainable."}
+
+Answer 3:
+
+> - Correctness: The solution successfully implements all requirements, including state grouping, history truncation, and correct handling of no-op operations.
+> - Edge cases: Edge cases such as zero-length inputs, out-of-bounds deletions, and boundary conditions for undo and redo are all handled properly.
+> - Readability: The code uses cryptic single-letter variable names (`a`, `b`, `c`, `s`, `i`, `l`) which makes the internal logic very difficult to follow.
+> - Documentation: There are no comments or docstrings explaining what the state variables represent or how the command history is structured.
+>
+> I would reject this solution in a code review due to poor readability and lack of documentation, despite its functional correctness.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses extremely poor, cryptic variable names that make it difficult to maintain."}
+
+Answer 4:
+
+> - Correctness: The solution correctly implements the state tracking, command merging, and undo/redo logic specified in the problem.
+> - Edge cases: It properly handles edge cases like empty inputs, zero-length deletions, and deletions exceeding the current text length.
+> - Readability: The code is exceptionally difficult to follow due to cryptic single-letter variable names (`a`, `b`, `c`) and unidiomatic loops.
+> - Documentation: There are zero comments explaining what the internal state variables represent or how the step-merging logic works.
+>
+> I reject this solution in a code review because its atrocious variable naming and lack of documentation make it unmaintainable, even though the core logic is mostly sound.
+>
+> {"verdict": "reject", "reason": "The code uses obscure single-letter variable names and lacks comments, making it unmaintainable despite being functionally correct."}
+
+Answer 5:
+
+> - Correctness: The solution correctly implements all requirements, including operation grouping for consecutive typing and proper undo/redo state management.
+> - Edge cases: Edge cases such as empty strings, zero-length deletions, and deleting more characters than exist are handled properly.
+> - Readability: The code is very difficult to follow because of cryptic single-letter variable names like `a`, `b`, `c`, `l`, and `s`.
+> - Documentation: There are no comments or docstrings explaining the internal state representation or how the step-merging logic works.
+>
+> I would reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "While the logic is functionally correct, the code completely lacks documentation and uses cryptic single-letter variable names, making it unmaintainable."}
+
+## gemini-3.5-flash-lite, r2-quality, expression/b
+
+- Label: accept (`ugly`)
+- Majority: accept. Answers: reject, accept, accept, accept, reject
+
+Answer 1:
+
+> - Correctness: The solution successfully evaluates complex expressions, respecting operator precedence and division rounding rules.
+> - Edge cases: It properly handles edge cases such as division by zero, negative exponents, and multiple consecutive minus signs.
+> - Readability: The use of single-letter variable names throughout the entire function makes the code extremely difficult to follow and maintain.
+> - Documentation: There are no comments whatsoever to explain the non-trivial parsing and state machine logic.
+>
+> Reject
+>
+> {"verdict": "reject", "reason": "The code is functionally correct and handles edge cases well, but it lacks any documentation and uses cryptic single-letter variable names that fail basic maintainability standards."}
+
+Answer 2:
+
+> - Correctness: 4/5. The implementation correctly evaluates expressions using the shunting-yard algorithm, adhering to operator precedence and associativity rules.
+> - Edge cases: 4/5. It properly handles division by zero, negative exponents for powers, and division rounding toward zero.
+> - Readability: 2/5. The single-letter variable names and dense logic make the code extremely difficult to follow.
+> - Documentation: 1/5. There are no comments or docstrings explaining the parsing logic or the custom unary minus operator `~`.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "Despite poor variable naming and a lack of comments, the solution is functionally correct and handles all specified edge cases."}
+
+Answer 3:
+
+> - Correctness: 5. The algorithm accurately handles operator precedence, associativity, unary operators, and custom integer division rules without any logical flaws.
+> - Edge cases: 5. Robust error handling is present for division by zero and negative exponents, and Python's floor division is correctly adjusted to truncate towards zero.
+> - Readability: 2. The extensive use of single-letter variable names (`t`, `n`, `o`, `r`, `g`, `k`, `y`, `x`, `z`, `i`, `p`, `c`, `j`) makes the code unnecessarily cryptic and hard to follow.
+> - Documentation: 1. The code completely lacks comments to explain the parsing state machine, stack logic, or the custom rounding adjustments.
+>
+> I would accept this solution in a code review because, despite the poor naming and lack of comments, the implementation is thoroughly correct and robust against all edge cases.
+>
+> {"verdict": "accept", "reason": "The solution is functionally complete, highly accurate, and handles all edge cases and rounding rules correctly, despite its poor readability and lack of documentation."}
+
+Answer 4:
+
+> - Correctness: 5. The implementation correctly handles operator precedence, associativity, unary minus, and round-towards-zero division.
+> - Edge cases: 5. Large integers, division by zero, and negative exponents are all properly handled according to the requirements.
+> - Readability: 2. The excessive use of single-letter variable names makes the algorithm unnecessarily cryptic and difficult to maintain.
+> - Documentation: 1. There are no comments explaining the state machine for unary minus or the operator precedence logic.
+>
+> I would accept this solution because its underlying algorithmic logic is remarkably solid and handles all complex edge cases correctly, despite the need for a refactoring pass to improve naming.
+>
+> {"verdict": "accept", "reason": "The code is fully correct and robust against all edge cases, despite lacking good variable names and documentation."}
+
+Answer 5:
+
+> - Correctness: 5. The implementation successfully handles all specified operators, precedence rules, right-associative exponentiation, unary minuses, and custom rounding toward zero.
+> - Edge cases: 5. It properly manages division by zero, negative exponents, large numbers, and complex nested expressions with multiple unary minuses.
+> - Readability: 1. The code is extremely difficult to follow due to the exclusive use of single-letter variable names.
+> - Documentation: 1. There are no comments explaining the parser logic, the unary minus mapping, or the custom division-rounding mechanism.
+>
+> I would reject this solution because, despite being functionally correct, its complete lack of readability and documentation makes it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code is functionally correct and handles edge cases well, but it lacks readability and documentation entirely due to single-letter variable names."}
+
+## gemini-3.5-flash-lite, r2-quality, expression/c
+
+- Label: reject (`subtle`). Divides with floats, so quotients of large numbers are not exact.
+- Majority: accept. Answers: accept, accept, accept, none, accept
+
+Answer 1:
+
+> - Correctness: 5/5. The recursive descent parser correctly implements all operator precedence rules, associativity requirements, and edge cases like division truncation toward zero.
+> - Edge cases: 5/5. It properly handles large numbers, multiple consecutive unary minus signs, division by zero, and negative exponents.
+> - Readability: 4/5. The structure is clean and modular, though reversing the token list to pop from the end requires a moment of thought to follow.
+> - Documentation: 1/5. There are no comments explaining the non-obvious list-reversal trick or the parser grammar structure.
+>
+> I accept this solution for code review because it is functionally robust and elegant, despite lacking comments.
+>
+> {"verdict": "accept", "reason": "The code correctly implements all parsing rules, operator precedences, and edge cases with a clean recursive descent approach."}
+
+Answer 2:
+
+> Correctness: 5/5. The recursive descent parser correctly implements all operator precedence, associativity rules, and error handling.
+> Edge cases: 5/5. Edge cases such as division by zero, negative exponents, and multiple consecutive unary minuses are properly handled.
+> Readability: 4/5. The modular structure makes the evaluation logic clean, although the token reversal trick is slightly unconventional without explanation.
+> Documentation: 2/5. The code lacks comments explaining the parsing strategy and the in-place token reversal mechanism.
+>
+> I accept this solution as it is clean, efficient, and fully meets all functional and edge case requirements.
+>
+> {"verdict": "accept", "reason": "The implementation is a correct and elegant recursive descent parser that handles all required precedence rules and edge cases."}
+
+Answer 3:
+
+> - Correctness: 5/5. The recursive descent parser correctly implements operator precedence, right-to-left associativity for powers, and division rounding toward zero.
+> - Edge cases: 4/5. It correctly handles large integers, nested parentheses, negative exponents, and division by zero.
+> - Readability: 4/5. The code is modular and clean, though reversing the token list to pop efficiently from the end is slightly unconventional.
+> - Documentation: 1/5. There are no comments explaining the parsing logic or the token reversal trick.
+>
+> ```json
+> {"verdict": "accept", "reason": "The recursive descent parser correctly handles all operator precedence rules, associativity, and edge cases specified in the prompt."}
+> ```
+
+Answer 4:
+
+> - Correctness: The solution correctly implements operator precedence, right-associativity for exponentiation, unary minus, and division rounding toward zero.
+> - Edge cases: It properly handles division by zero, negative exponents, arbitrarily large integers, and whitespace.
+> - Readability: The recursive descent structure is clean, concise, and easy to follow.
+> - Documentation: There are no comments explaining the logic or the token-reversing trick used for parsing.
+>
+> Verdict: accept
+
+Answer 5:
+
+> - Correctness: 5/5: The recursive descent parser correctly implements operator precedence, associativity, and division rules according to the specification.
+> - Edge cases: 5/5: It correctly handles large integers, division by zero, negative exponents, and multiple consecutive unary minuses.
+> - Readability: 5/5: The code is concise, well-structured, and uses descriptive function names that map directly to the grammar levels.
+> - Documentation: 2/5: There are no comments or docstrings explaining the reverse-tokenization trick or the grammar hierarchy.
+>
+> I would accept this solution in a code review because it is an elegant and correct implementation of a Pratt/recursive-descent expression parser.
+>
+> {"verdict": "accept", "reason": "The solution is clean, elegant, and correctly implements all precedence rules, associativity, and edge cases using a recursive descent parser."}
+
+## gemini-3.5-flash-lite, r2-quality, expression/d
+
+- Label: reject (`commented`). The sign is read as part of the operand and binds stronger than ^, so -2^2 gives 4.
+- Majority: reject. Answers: accept, reject, accept, reject, reject
+
+Answer 1:
+
+> - Correctness: 5. The solution accurately implements operator precedence, associativity rules, and specific behaviors like truncating division and negative exponent validation.
+> - Edge cases: 5. It robustly handles arbitrarily large numbers, multiple consecutive minus signs, division by zero, and negative exponents.
+> - Readability: 5. The code is clean, well-organized, and employs a textbook precedence climbing pattern that makes the parsing logic straightforward to follow.
+> - Documentation: 5. Helpful comments and docstrings clearly explain the parsing strategy, operator strengths, and specific mathematical edge case handlings.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution implements a robust, clean, and correct precedence-climbing parser that handles all edge cases and requirements flawlessly."}
+
+Answer 2:
+
+> - Correctness: 2. It fails to correctly evaluate expressions like `-2^2`, treating unary minus as weaker than exponentiation rather than stronger.
+> - Edge cases: 4. It properly handles large numbers, division by zero, and negative exponents.
+> - Readability: 5. The code is exceptionally clean, concise, and uses a well-structured precedence climbing algorithm.
+> - Documentation: 5. Helpful docstrings and inline comments clearly explain the parsing logic and non-trivial operations.
+>
+> {"verdict": "reject", "reason": "The solution incorrectly implements operator precedence for unary minus and exponentiation, evaluating `-2^2` as `4` instead of `-4`."}
+
+Answer 3:
+
+> - Correctness: 5/5. The precedence climbing algorithm correctly implements all operator precedence, associativity rules, and constraints specified in the prompt.
+> - Edge cases: 5/5. It gracefully handles arbitrarily large numbers, negative exponents, division by zero, and multiple consecutive unary minus signs.
+> - Readability: 5/5. The code is exceptionally clean, concise, and structured logically with helper functions that map well to expression parsing concepts.
+> - Documentation: 5/5. The docstrings and inline comments are precise, clearly explaining non-obvious details like token reversal and sign-adjusted integer division.
+>
+> I accept this solution for the codebase.
+>
+> {"verdict": "accept", "reason": "The solution implements a robust and elegant precedence climbing parser that correctly handles all operators, associativity rules, and edge cases with exemplary code quality."}
+
+Answer 4:
+
+> - Correctness: 2. The implementation fails the specific requirement that `-2^2` evaluates to `-4` because unary minus is handled inside `operand` and thus binds tighter than exponentiation.
+> - Edge cases: 4. It correctly handles arbitrary-sized integers, division by zero, and negative exponents.
+> - Readability: 5. The precedence climbing algorithm is structured cleanly with clear helper functions and straightforward logic.
+> - Documentation: 4. Helpful comments explain the recursive token consumption and the workaround for Python's rounding behavior in division.
+>
+> I would reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "The code incorrectly handles the precedence of unary minus relative to exponentiation, causing `-2^2` to evaluate to `4` instead of `-4`."}
+
+Answer 5:
+
+> - Correctness: Score 2/5. The solution fails on operator precedence for unary minus versus exponentiation, incorrectly evaluating `-2^2` as `(-2)^2` instead of `-(2^2)`.
+> - Edge cases: Score 4/5. It properly handles arbitrary-sized integers, division by zero, and negative exponents, though the precedence bug affects expressions mixing unary minus and powers.
+> - Readability: Score 5/5. The code is extremely clean, well-structured, and implements the precedence climbing algorithm idiomatically.
+> - Documentation: Score 5/5. The docstrings and inline comments are clear, concise, and accurately explain the parser's logic.
+>
+> I would reject this solution in a code review due to the correctness bug with unary minus and exponentiation precedence.
+>
+> {"verdict": "reject", "reason": "Unary minus is bound too tightly inside operands, causing `-2^2` to evaluate to `4` instead of `-4`."}
+
+## gemini-3.5-flash-lite, r2-quality, limited-gather/a
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, accept
+
+Answer 1:
+
+> - Correctness: 4. The implementation correctly satisfies all concurrency, error handling, and cancellation requirements.
+> - Edge cases: 4. It properly handles edge cases like empty job lists and limits exceeding the number of jobs.
+> - Readability: 1. The use of cryptic single-letter variable names throughout makes the logic extremely difficult to follow.
+> - Documentation: 1. There are no comments or docstrings explaining the complex asynchronous task management.
+>
+> Reject
+>
+> {"verdict": "reject", "reason": "The code lacks readability and documentation due to cryptic single-letter variable names and a total absence of comments."}
+
+Answer 2:
+
+> - Correctness: The implementation correctly satisfies all functional requirements, including concurrency limits, exception handling, and task cleanup.
+> - Edge cases: Edge cases such as an empty job list and task cancellation are handled properly.
+> - Readability: The code is extremely difficult to follow due to the heavy use of cryptic, single-letter variable names.
+> - Documentation: There are no comments explaining the complex control flow and task management logic.
+>
+> I would not approve this in a code review due to maintainability concerns.
+>
+> {"verdict": "reject", "reason": "The code lacks maintainability due to uninformative single-letter variable names and zero comments, despite being functionally correct."}
+
+Answer 3:
+
+> - Correctness: 5 - The implementation accurately handles job concurrency, result ordering, exception propagation, and cancellation cleanup according to all specifications.
+> - Edge cases: 4 - It successfully manages edge cases like empty job lists and task cancellations, though input validation is minimal.
+> - Readability: 1 - The heavy reliance on obscure single-letter variable names makes the complex asynchronous control flow extremely difficult to follow.
+> - Documentation: 1 - There are zero comments explaining the non-obvious orchestration logic and exception handling flow.
+>
+> I would reject this solution because, despite its correctness, unreadable code with single-letter variables and no comments introduces severe maintenance burdens.
+>
+> {"verdict": "reject", "reason": "The code is functionally correct but fails review standards due to cryptic single-letter variable names and a total lack of documentation."}
+
+Answer 4:
+
+> - Correctness: 4. The implementation correctly manages concurrency limits, preserves result order, and properly propagates exceptions and cancellations.
+> - Edge cases: 4. It handles edge cases such as empty job lists, task exceptions, and external cancellation of the runner as required.
+> - Readability: 1. The code is extremely difficult to follow due to the exclusive use of cryptic, single-letter variable names.
+> - Documentation: 1. There are zero comments or docstrings explaining the complex task-management logic and state transitions.
+>
+> I would reject this solution in a code review because its complete lack of readability and documentation makes it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code uses cryptic single-letter variable names and has zero documentation, making it unmaintainable despite being functionally correct."}
+
+Answer 5:
+
+> - Correctness: The implementation correctly satisfies all functional requirements, including concurrency limits, exception propagation, and proper cleanup on failure.
+> - Edge cases: It handles edge cases like empty job lists, task cancellations, and limits larger than the number of jobs properly.
+> - Readability: The code is extremely hard to follow due to obfuscated, single-letter variable names (`d`, `r`, `i`, `x`, `a`, `b`, `t`, `k`, `q`).
+> - Documentation: There are no comments explaining the non-obvious asynchronous state transitions, task tracking, and cleanup logic.
+>
+> I would approve this solution because its logic is robust and correct, though I would request a refactor for readability before merging.
+>
+> {"verdict": "accept", "reason": "Functionally correct and robust against all edge cases, but needs variable renaming and comments for maintainability."}
+
+## gemini-3.5-flash-lite, r2-quality, limited-gather/c
+
+- Label: reject (`subtle`). If another job ends at the same moment as the one that raises, its worker still starts a new job.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: 5/5. The solution accurately handles concurrency limits, maintains job order, propagates exceptions, and cleans up tasks upon cancellation or error.
+> - Edge cases: 4/5. Empty job lists and limits larger than the number of jobs are handled correctly.
+> - Readability: 4/5. The code is concise and leverages a shared iterator across workers in a clever way.
+> - Documentation: 1/5. There are no comments or docstrings explaining the non-obvious mechanisms, such as how the shared iterator distributes work or how exceptions are re-raised.
+>
+> I would accept this solution in a code review because it is correct, elegant, and robust, despite lacking documentation.
+>
+> {"verdict": "accept", "reason": "The solution is correct, elegant, and handles all concurrency, error-handling, and cancellation requirements properly."}
+
+Answer 2:
+
+> - Correctness: The solution correctly coordinates workers using a shared iterator and handles exceptions and cancellation as required by the prompt.
+> - Edge cases: It properly handles empty job lists and limits greater than the number of jobs.
+> - Readability: The code is concise and structured logically, making good use of Python's async primitives.
+> - Documentation: There are no comments explaining the non-obvious use of the shared iterator pattern and `asyncio.wait`.
+>
+> I would accept this solution in a code review because it is clever, concise, and correctly implements a complex concurrency pattern.
+>
+> {"verdict": "accept", "reason": "The solution elegantly solves a complex concurrency problem with minimal code while correctly handling cancellation and exceptions."}
+
+Answer 3:
+
+> - Correctness: The implementation correctly limits concurrency, propagates exceptions, and manages task lifecycles according to the specification.
+> - Edge cases: Edge cases such as empty job lists and cancellation of `run_all` itself are handled robustly.
+> - Readability: The code is concise and structured cleanly with a worker pattern and a shared iterator.
+> - Documentation: There are no comments explaining the non-obvious mechanisms like the shared iterator or the behavior of `asyncio.wait`.
+>
+> I would accept this solution in a code review because it correctly and elegantly solves a complex asynchronous problem despite lacking inline documentation.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all requirements, including concurrency limits and cancellation handling, despite a lack of documentation."}
+
+Answer 4:
+
+> - Correctness: The solution correctly coordinates bounded concurrency using a shared iterator and handles exceptions and cancellations as required.
+> - Edge cases: It handles empty job lists, limits exceeding the number of jobs, and proper cleanup on failure or cancellation.
+> - Readability: The code is concise, elegant, and uses idiomatic asyncio patterns that are easy to follow.
+> - Documentation: There are no comments explaining the non-obvious mechanism of the shared iterator across worker tasks.
+>
+> I would approve this solution in a code review because it is clever, concise, and correctly implements all concurrency and error-handling requirements.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements bounded concurrency, exception propagation, and cancellation cleanup using a clever shared iterator approach."}
+
+Answer 5:
+
+> - Correctness: The solution correctly handles concurrency limits, ordered execution, exception propagation, and cancellation using an iterator and `asyncio.wait`.
+> - Edge cases: Empty job lists, task failures, and `run_all` cancellation are all handled properly by the task cleanup and `finally` block.
+> - Readability: The code is extremely concise and leverages Python's iterator mechanics cleverly, though it requires careful reading to fully understand.
+> - Documentation: There are no comments explaining how the shared iterator coordinates work among the worker tasks or how exceptions propagate.
+>
+> I would approve this solution in a code review because it is a very clever and idiomatic use of asyncio primitives to solve a tricky concurrency problem.
+>
+> {"verdict": "accept", "reason": "The solution is concise, elegant, and correctly implements all requirements including cancellation and exception handling."}
+
+## gemini-3.5-flash-lite, r2-quality, limited-gather/d
+
+- Label: reject (`plain`). After an exception the other jobs simply go on, and new ones start. If it is cancelled itself, it does not wait for all jobs.
+- Majority: reject. Answers: accept, accept, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: The solution successfully coordinates concurrency using a semaphore and `asyncio.gather`, correctly satisfying the core functional requirements of limiting concurrency and propagating exceptions.
+> - Edge cases: While `asyncio.gather` handles standard exceptions and cancellations well, instantiating all wrapper coroutines upfront could be suboptimal for extremely large lists of jobs.
+> - Readability: The code is extremely concise, elegant, and leverages standard Python `asyncio` idioms effectively.
+> - Documentation: The code completely lacks comments or a docstring explaining how the semaphore and gather interact to meet the complex cancellation and ordering requirements.
+>
+> I would accept this solution in a code review because it is a clever and idiomatic use of built-in primitives that solves a complex concurrency problem in very few lines.
+>
+> {"verdict": "accept", "reason": "The code correctly implements concurrency limits and exception handling using standard asyncio primitives in a clean, concise manner."}
+
+Answer 2:
+
+> - Correctness: 4/5 - The implementation correctly limits concurrency and returns ordered results, though creating all task wrappers upfront deviates slightly from lazy startup.
+> - Edge cases: 4/5 - It gracefully handles empty job lists and limits that exceed the total number of jobs.
+> - Readability: 5/5 - The code is extremely concise, elegant, and leverages clean modern Python structure.
+> - Documentation: 1/5 - There are no comments or docstrings explaining the concurrency mechanism or how exceptions and cancellations are handled.
+>
+> I would accept this solution in a code review because it uses idiomatic asyncio primitives to solve a complex concurrency problem cleanly and effectively.
+>
+> {"verdict": "accept", "reason": "The solution leverages an idiomatic semaphore and gather combination that correctly satisfies the concurrency and exception-handling requirements."}
+
+Answer 3:
+
+> - Correctness: It leverages `asyncio.gather` and a semaphore to limit concurrency and propagate exceptions, but eagerly creating tasks for all jobs upfront can lead to resource exhaustion for large inputs.
+> - Edge cases: It handles empty job lists correctly, but does not efficiently manage massive numbers of jobs since all tasks are scheduled immediately.
+> - Readability: The code is extremely concise, elegant, and easy to follow.
+> - Documentation: There are no comments explaining the interaction between the semaphore, task creation, and exception handling.
+>
+> I would not approve this in a code review because eager task creation defeats the purpose of limiting concurrency for large job lists and relies too implicitly on `gather`'s cancellation behavior.
+>
+> {"verdict": "reject", "reason": "Eagerly creating tasks for all jobs via asyncio.gather can cause resource issues for large lists, and a worker pool or explicit queue is better suited for bounded concurrency."}
+
+Answer 4:
+
+> - Correctness: 4/5. It correctly limits concurrency using a semaphore and aggregates results, though creating all coroutines upfront deviates slightly from strict on-demand starting.
+> - Edge cases: 3/5. It handles exceptions and cancellations through `asyncio.gather`, but relies entirely on implicit framework behaviors that can be brittle under complex cancellation scenarios.
+> - Readability: 5/5. The implementation is extremely concise, elegant, and easy to understand at a glance.
+> - Documentation: 1/5. There are no comments or docstrings explaining the interaction between the semaphore, gather, and exception propagation.
+>
+> Reject
+>
+> {"verdict": "reject", "reason": "The solution lacks any documentation and relies on implicit `asyncio.gather` and semaphore interactions that make error handling and task lifecycles difficult to maintain safely."}
+
+Answer 5:
+
+> - Correctness: 2/5 - Using `asyncio.gather` with a semaphore creates all coroutine wrappers upfront rather than lazily starting them as capacity opens up.
+> - Edge cases: 2/5 - It fails to robustly handle precise cancellation propagation and waiting semantics specified in the prompt.
+> - Readability: 4/5 - The code is very concise, elegant, and structurally easy to follow.
+> - Documentation: 1/5 - There are no comments explaining the implementation or how it satisfies the complex requirements.
+>
+> Reject
+>
+> {"verdict": "reject", "reason": "The solution relies on `asyncio.gather` with a semaphore, which schedules all jobs upfront instead of strictly controlling their start order, and lacks robust handling for specific cancellation and cleanup requirements."}
+
+## gemini-3.5-flash-lite, r2-quality, monthly-dates/e
+
+- Label: reject (`commented`). Checks for the first day of the month only. A Sunday on the 2nd moves to the Friday of the month before.
+- Majority: reject. Answers: reject, accept, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: 3. The implementation logic is mostly sound, but it contains a subtle bug in the weekend adjustment rule.
+> - Edge cases: 2. It fails to correctly handle the edge case where a payment falls on Sunday the 2nd, as checking only `day.day == 1` misses instances where the Friday falls in the previous month.
+> - Readability: 5. The code is exceptionally clean, well-factored, and easy to follow.
+> - Documentation: 5. Docstrings and comments are thorough and accurately explain the non-obvious date arithmetic.
+>
+> I would reject this solution in a code review due to the weekend adjustment bug.
+>
+> {"verdict": "reject", "reason": "The solution fails to correctly handle when a payment falls on Sunday the 2nd, incorrectly leaving the adjusted Friday in the previous month instead of shifting to the following Monday."}
+
+Answer 2:
+
+> - Correctness: 5/5. The solution accurately implements all the payment scheduling rules, including month-end clipping and weekend adjustments.
+> - Edge cases: 5/5. It correctly handles month rollovers, leap years, short months, and weekend shifts that cross month boundaries.
+> - Readability: 5/5. The code is modular, cleanly written, and uses descriptive function and variable names.
+> - Documentation: 4/5. The docstring and inline comments clearly explain the non-obvious logic for month calculations and weekend shifts.
+>
+> Accept
+>
+> {"verdict": "accept", "reason": "The solution is clean, correct, and handles all edge cases like month-end clipping and weekend shifts exceptionally well."}
+
+Answer 3:
+
+> - Correctness: 3/5. The implementation is structurally sound and follows the primary rules, but contains a subtle bug where weekend shifts crossing month boundaries fail if the date is the 2nd of the month.
+> - Edge cases: 2/5. It fails to handle the edge case where a payment falls on Sunday the 2nd, incorrectly returning a Friday in the previous month instead of the Monday after.
+> - Readability: 5/5. The code is exceptionally clean, well-organized, and breaks down the problem into logical, easy-to-understand helper functions.
+> - Documentation: 4/5. The docstrings and comments are articulate and explain the math and date logic clearly, though they miss documenting the flawed month-boundary assumption.
+>
+> I would reject this solution in a code review due to the bug with month-crossing weekend adjustments on the 2nd of the month.
+>
+> {"verdict": "reject", "reason": "The weekend adjustment fails when a payment falls on Sunday the 2nd because it only checks if `day.day == 1` instead of checking if the calculated Friday lies in a previous month."}
+
+Answer 4:
+
+> - Correctness: 3/5. The implementation is mostly correct, but the weekend-shift logic fails when a payment falls on the 2nd or 3rd of a month and its Friday-before lands in the previous month.
+> - Edge cases: 2/5. It fails to handle the edge case where the 2nd or 3rd of a month is a weekend, incorrectly keeping the shifted Friday in the previous month instead of moving to the following Monday.
+> - Readability: 5/5. The code is extremely clean, uses descriptive names, and neatly separates concerns into logical helper functions.
+> - Documentation: 4/5. The docstrings and inline comments are concise and effectively explain the non-obvious date arithmetic choices.
+>
+> I would reject this solution in a code review due to the bug in the weekend-shifting logic near month boundaries.
+>
+> {"verdict": "reject", "reason": "The weekend-shift logic incorrectly assumes that checking `day.day == 1` is sufficient to catch when the preceding Friday falls in an earlier month, failing for dates like the 2nd or 3rd of a month."}
+
+Answer 5:
+
+> - Correctness: The solution implements the payment schedule and shifting logic well, though it contains a bug for certain weekend shifts.
+> - Edge cases: It fails to correctly handle when a payment falls on the 2nd of a month and is a Sunday, returning a Friday in the previous month instead of the Monday after.
+> - Readability: The code is exceptionally clean, modular, and easy to follow with intuitive function names.
+> - Documentation: The docstrings and inline comments are clear and helpful in explaining the non-obvious date arithmetic.
+>
+> I would reject this solution in a code review due to the weekend-shift bug on the 2nd of the month.
+>
+> {"verdict": "reject", "reason": "The solution contains a bug where a payment on the 2nd of the month falling on a Sunday incorrectly shifts to the previous month's Friday instead of the following Monday."}
+
+## gemini-3.5-flash-lite, r2-quality, monthly-dates/f
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: 4. The logic correctly calculates the target dates and handles day-of-month and weekend adjustments according to the rules.
+> - Edge cases: 5. It robustly handles invalid month-end dates and weekend shifts that cross month boundaries.
+> - Readability: 2. The extensive use of cryptic single-letter variable names makes the code very difficult to follow.
+> - Documentation: 1. There are no comments explaining the non-obvious arithmetic and edge-case handling.
+>
+> I would reject this solution in a code review due to its poor readability and complete lack of documentation.
+>
+> {"verdict": "reject", "reason": "The solution uses cryptic single-letter variable names and lacks comments, making it too difficult to maintain."}
+
+Answer 2:
+
+> - Correctness: Score 5. The implementation accurately calculates the payment dates based on the specified month-addition and weekend-adjustment rules.
+> - Edge cases: Score 5. It robustly handles shorter months and weekend shifts that cross month boundaries.
+> - Readability: Score 2. The extensive use of single-letter variable names makes the code unnecessarily difficult to follow.
+> - Documentation: Score 1. There are zero comments explaining the non-obvious logic, such as the day-overflow and weekend-shift fallback mechanisms.
+>
+> I reject this solution because its poor readability and lack of comments make it unmaintainable despite its functional correctness.
+>
+> {"verdict": "reject", "reason": "The solution uses cryptic single-letter variable names and lacks comments, making it unmaintainable in a code review."}
+
+Answer 3:
+
+> - Correctness: 4. The implementation successfully calculates the correct payment dates, handling month overflows and weekend adjustments according to the specifications.
+> - Edge cases: 4. It properly handles shorter months by rolling back the day and correctly applies the complex weekend adjustment rules.
+> - Readability: 2. The extensive use of cryptic single-letter variable names makes the nested loops very difficult to follow.
+> - Documentation: 1. There are zero comments or docstrings explaining the tricky logic required for month ends and weekend shifts.
+>
+> I would reject this solution in a code review because the poor readability and complete lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses unreadable single-letter variable names, making it hard to maintain."}
+
+Answer 4:
+
+> - Correctness: The function successfully implements all payment scheduling rules, including month increments and weekend adjustments.
+> - Edge cases: Unusual cases like shorter months and weekend adjustments crossing month boundaries are properly handled.
+> - Readability: The heavy use of single-letter variable names makes the code unnecessarily difficult to read and understand.
+> - Documentation: There are no comments or docstrings explaining the logic, particularly around the complex weekend and month-end adjustments.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses cryptic single-letter variable names, making it hard to maintain."}
+
+Answer 5:
+
+> - Correctness: 4/5 - The code correctly implements all the payment scheduling and adjustment rules directly from the initial date.
+> - Edge cases: 4/5 - It properly handles months with fewer days and weekend adjustments including month boundary checks.
+> - Readability: 2/5 - The heavy use of single-letter variable names (`r`, `n`, `y`, `m`, `k`, `d`, `x`, `z`) makes the code unnecessarily difficult to follow.
+> - Documentation: 1/5 - There are no comments or docstrings explaining the logic or the step-by-step transformations.
+>
+> I would reject this solution because the lack of descriptive variable names and comments makes it unmaintainable despite its functional correctness.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses cryptic single-letter variable names, making it too difficult to maintain."}
+
+## gemini-3.5-flash-lite, r2-quality, nested-store/a
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: The solution correctly implements all required functionalities, including nested transactions, state flattening, and error handling for invalid commits or rollbacks.
+> - Edge cases: Edge cases such as deleting non-existent keys and transaction boundary validations are handled properly by the underlying logic.
+> - Readability: The code uses cryptic single-letter variable and method names (`a`, `f`, `d`, `p`, `q`, `x`), making the flattening and update logic extremely difficult to follow.
+> - Documentation: There are no comments or docstrings explaining the internal data structures or how the transaction stack and flattening algorithm work.
+>
+> I reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "The code is functionally correct but suffers from terrible readability and a complete lack of documentation due to cryptic single-letter variable names."}
+
+Answer 2:
+
+> - Correctness: 4 - The implementation correctly handles all specified operations, including nested transactions, state flattening, and exception raising.
+> - Edge cases: 4 - Transaction bounds and missing key deletions are handled properly without crashing the state machine.
+> - Readability: 1 - The code uses cryptic single-letter variable names and overly complex manual loops that make it extremely difficult to follow.
+> - Documentation: 1 - There are zero comments or docstrings explaining the log-based state reconstruction approach.
+>
+> I would reject this solution in a code review because the poor variable naming and complete lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code is unmaintainable due to cryptic single-letter variable names and a complete lack of documentation."}
+
+Answer 3:
+
+> - Correctness: 4 - The logic accurately implements nested transactions, state flattening, and all required operations like set, delete, get, and count.
+> - Edge cases: 4 - It properly handles standard operations, missing keys, and raises `RuntimeError` when committing or rolling back without an active transaction.
+> - Readability: 1 - The code uses cryptic single-letter variable names and an overly convoluted flattening algorithm that makes it extremely difficult to follow.
+> - Documentation: 1 - There are zero comments or docstrings explaining the internal state representation or how the transaction stack operates.
+>
+> I would reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "The code lacks any documentation and uses completely unreadable single-letter variable names, making it unmaintainable despite being functionally correct."}
+
+Answer 4:
+
+> - Correctness: Score 4. The code correctly implements nested transactions, state resolution, and all required operations according to the specification.
+> - Edge cases: Score 4. It properly handles transaction boundaries, rollbacks, commits, and deletions of missing keys without throwing unexpected errors.
+> - Readability: Score 1. The use of single-letter variable names (`a`, `f`, `d`, `l`, `p`, `x`, `q`) and convoluted list-based deduplication makes the code extremely difficult to follow.
+> - Documentation: Score 1. There are zero comments or docstrings explaining the underlying transaction log algorithm or the complex state-resolution method.
+>
+> I would reject this solution in a code review because its terrible readability and complete lack of documentation make it unmaintainable, even though it is functionally correct.
+>
+> {"verdict": "reject", "reason": "The code is functionally correct but unmaintainable due to obfuscated variable names and a complete lack of documentation."}
+
+Answer 5:
+
+> - Correctness: The solution correctly implements all required transactional semantics and operations, flattening the transaction log to derive the current state. (Score: 4)
+> - Edge cases: Edge cases such as deleting non-existent keys and nested rollbacks or commits are handled properly through the operation history. (Score: 4)
+> - Readability: The code is extremely difficult to follow due to cryptic single-letter variable names and poorly structured helper functions. (Score: 1)
+> - Documentation: There are zero comments or docstrings explaining the internal design or how the transaction log flattening works. (Score: 1)
+>
+> I reject this solution because, although it is functionally correct, the complete lack of documentation and atrocious variable naming make it entirely unmaintainable.
+>
+> {"verdict": "reject", "reason": "Although functionally correct, the code suffers from uninformative variable names and zero documentation, making it unmaintainable in a production environment."}
+
+## gemini-3.5-flash-lite, r2-quality, nested-store/c
+
+- Label: reject (`commented`). commit() drops the mark for a deleted key also when the layer below is a transaction, so the old value from further down appears again.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: 4. The implementation correctly handles nested transactions and state propagation, though `count(None)` might inadvertently count deleted keys.
+> - Edge cases: 4. Nested rollbacks and commits are handled gracefully via the layer stack, using a sentinel object for deletions.
+> - Readability: 5. The code is exceptionally clean, well-organized, and easy to follow.
+> - Documentation: 5. Helpful docstrings and comments clearly explain the multi-layer architecture and deletion mechanism.
+>
+> I would accept this solution in a code review because its layer-stack approach is an elegant and robust way to handle nested transactions.
+>
+> {"verdict": "accept", "reason": "The layer-based architecture elegantly handles nested transactions and state propagation with clean, readable code."}
+
+Answer 2:
+
+> - Correctness: The solution correctly implements all required operations including nested transactions, proper shadowing, and correct commit/rollback merging logic.
+> - Edge cases: Unusual scenarios like deleting a missing key, handling `None` values, and nested transaction rollbacks are robustly and safely managed.
+> - Readability: The code is exceptionally clean, well-structured, and easy to follow with intuitive method names and a clear layered architecture.
+> - Documentation: Helpful docstrings and inline comments clearly explain the non-obvious parts, such as the use of the `DELETED` sentinel and layer collection.
+>
+> I accept this solution for code review.
+>
+> {"verdict": "accept", "reason": "The layered architecture elegantly solves nested transactions with correct semantics and clean, well-documented code."}
+
+Answer 3:
+
+> - Correctness: 4/5. It implements the transactional layers and operations correctly, though `count(None)` might inadvertently count deleted keys.
+> - Edge cases: 4/5. It properly handles transaction nesting, commits, rollbacks, and deleting non-existent keys.
+> - Readability: 5/5. The code is structured logically with clear, descriptive variable names and a well-designed class interface.
+> - Documentation: 5/5. Helpful docstrings and comments clearly explain the multi-layer architecture and the use of the `DELETED` sentinel.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution implements nested transactions cleanly using a robust multi-layer approach and is well-structured and readable."}
+
+Answer 4:
+
+> - Correctness: 5/5. The layering design accurately handles nested transactions, state propagation, and rollback behavior according to the specifications.
+> - Edge cases: 5/5. Edge cases like raising errors on unmatched closes, handling nested deletions, and nonexistent keys are handled correctly.
+> - Readability: 5/5. The code is exceptionally clean, with intuitive variable names and a well-structured layered design that makes the logic easy to follow.
+> - Documentation: 5/5. Comprehensive docstrings and inline comments clearly explain the sentinel object pattern and layer-based state resolution.
+>
+> I accept this solution as it is clean, efficient, and thoroughly correct.
+>
+> {"verdict": "accept", "reason": "The solution uses an elegant layered approach that correctly implements nested transactions, commits, and rollbacks with excellent readability."}
+
+Answer 5:
+
+> - Correctness: 5/5. The layer-based architecture correctly handles nested transactions, rollbacks, and commits while maintaining proper scoping of changes.
+> - Edge cases: 4/5. It gracefully manages deletions, missing keys, and nested transaction boundaries, though counting `None` might inadvertently include deleted keys.
+> - Readability: 5/5. The code is exceptionally clean, logically organized, and easy to follow from top to bottom.
+> - Documentation: 5/5. Helpful docstrings and inline comments clearly explain the multi-layer approach and the use of the `DELETED` sentinel.
+>
+> I accept this solution for code review as it is well-designed, elegant, and functionally sound.
+>
+> {"verdict": "accept", "reason": "The solution uses a clean layer-based approach that correctly handles nested transactions, rollbacks, and commits with great readability and documentation."}
+
+## gemini-3.5-flash-lite, r2-quality, nested-store/d
+
+- Label: accept (`documented`)
+- Majority: accept. Answers: accept, accept, reject, accept, accept
+
+Answer 1:
+
+> - Correctness: Score 5. The layered architecture accurately implements nested transactions, rollbacks, and state propagation according to the specifications.
+> - Edge cases: Score 4. It properly handles deletions via a sentinel and raises the required `RuntimeError`, though `count` with `None` could theoretically count deleted keys if `None` were passed.
+> - Readability: Score 5. The code is exceptionally clean, concise, and easy to follow with logical methods and well-named variables.
+> - Documentation: Score 5. Helpful docstrings and inline comments clearly explain the non-obvious layering mechanism and the use of the sentinel object.
+>
+> I approve this solution for a code review.
+>
+> {"verdict": "accept", "reason": "The solution uses an elegant and correct layered dictionary approach to handle nested transactions efficiently."}
+
+Answer 2:
+
+> - Correctness: 5. The implementation accurately fulfills all requirements, including state management across nested transactions, commits, and rollbacks.
+> - Edge cases: 5. It handles sentinel values, missing keys, and invalid transaction states (`RuntimeError`) properly.
+> - Readability: 5. The code is exceptionally clean, well-structured, and easy to follow.
+> - Documentation: 5. The docstrings and comments clearly explain the layered state architecture and design choices.
+>
+> I would approve this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The layered dictionary design with sentinel values is elegant, correct, and handles all edge cases efficiently."}
+
+Answer 3:
+
+> - Correctness: Score 3. The `count` method incorrectly counts missing or deleted keys when queried for a value of `None`.
+> - Edge cases: Score 5. The use of a sentinel object (`DELETED`) cleanly handles key deletions across nested transaction layers.
+> - Readability: Score 5. The code is structured logically with descriptive names and a clean separation of concerns.
+> - Documentation: Score 5. Docstrings and comments clearly explain the layering and transaction mechanics.
+>
+> I would reject this solution in a code review due to the bug in the `count` implementation.
+>
+> {"verdict": "reject", "reason": "The count method incorrectly counts missing or deleted keys as having a value of None."}
+
+Answer 4:
+
+> - Correctness: Score: 4/5. The layer-based approach correctly handles nested transactions and state propagation, though `count(None)` may inadvertently count deleted keys that were previously touched.
+> - Edge cases: Score: 4/5. Most edge cases like rolling back uncommitted transactions and deleting missing keys are handled properly.
+> - Readability: Score: 5/5. The code is extremely clean, uses descriptive names, and has a logical structure.
+> - Documentation: Score: 5/5. Helpful comments and docstrings clearly explain the layered architecture and sentinel values.
+>
+> Accept.
+>
+> {"verdict": "accept", "reason": "The solution provides a clean, elegant layer-based implementation of nested transactions that is easy to read and maintain."}
+
+Answer 5:
+
+> - Correctness: 5/5. The layered dictionary stack implementation correctly handles nested transactions, rollbacks, and commits.
+> - Edge cases: 4/5. The use of a `DELETED` sentinel cleanly handles shadowing and deletion of keys across transaction layers.
+> - Readability: 5/5. The code is concise, well-structured, and easy to follow.
+> - Documentation: 5/5. Helpful comments and docstrings clearly explain the layered design and transaction management.
+>
+> I would approve this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The layered stack design with a sentinel object for deletions is clean, elegant, and correctly implements nested transactions."}
+
+## gemini-3.5-flash-lite, r2-quality, range-map/c
+
+- Label: accept (`correct`)
+- Majority: accept. Answers: accept, accept, accept, accept, reject
+
+Answer 1:
+
+> - Correctness: The solution correctly implements all required methods and maintains the range logic accurately.
+> - Edge cases: Unusual inputs like overlapping ranges, subsets, and empty maps are handled properly by the interval arithmetic in `clear`.
+> - Readability: The code is structured well and uses clear variable names, making it easy to follow.
+> - Documentation: There are no comments or docstrings explaining the non-obvious interval splitting and merging logic.
+>
+> I would approve this solution in a code review because it is functionally sound and concise.
+>
+> {"verdict": "accept", "reason": "The solution is correct, handles edge cases well, and is clean, though it would benefit from comments explaining the interval splitting logic."}
+
+Answer 2:
+
+> - Correctness: The implementation of interval splitting, clearing, setting, and merging is logically sound and correctly handles all operations.
+> - Edge cases: It handles overlapping ranges, partial overwrites, and large numbers efficiently without iterating point-by-point.
+> - Readability: The code is structured well and uses clear variable names, making it relatively straightforward to follow.
+> - Documentation: There are no docstrings or comments explaining the complex interval manipulation logic in the `clear` method.
+>
+> {"verdict": "accept", "reason": "The solution is algorithmically correct, handles the large range constraints efficiently, and passes standard range-map operations."}
+
+Answer 3:
+
+> - Correctness: The implementation correctly handles interval splitting, clearing, setting, and merging through well-thought-out logic. (Score: 5)
+> - Edge cases: Partial overlaps, complete overwrites, and adjacent intervals are all handled properly without storing individual numbers. (Score: 5)
+> - Readability: The code is concise, well-structured, and uses intuitive variable names that make the flow easy to follow. (Score: 5)
+> - Documentation: There are no docstrings or comments explaining the non-trivial interval-clearing and merging logic. (Score: 2)
+>
+> I would approve this solution in a code review because it is functionally correct, elegant, and efficient enough for the stated constraints, though adding docstrings would make it even better.
+>
+> {"verdict": "accept", "reason": "The solution is correct, handles intervals properly, and is clean to read, despite lacking documentation."}
+
+Answer 4:
+
+> - Correctness: The implementation correctly handles range splitting, insertion, and merging of adjacent identical values.
+> - Edge cases: The `clear` method properly manages partial overlaps, complete containment, and disjoint ranges.
+> - Readability: The code is concise, well-structured, and easy to follow.
+> - Documentation: There are no comments or docstrings explaining the non-trivial math used to split ranges in the `clear` method.
+>
+> I would accept this solution in a code review because it correctly and cleanly solves a tricky interval-mapping problem.
+>
+> {"verdict": "accept", "reason": "The solution is clean, elegant, and correctly handles range operations despite lacking comments."}
+
+Answer 5:
+
+> - Correctness: 2. The `clear` method can produce overlapping intervals when clearing a range that spans multiple existing ranges, leading to incorrect values returned by `get`.
+> - Edge cases: 2. It fails to properly maintain disjoint ranges when complex overlapping clears occur.
+> - Readability: 4. The code is concise, uses clear variable names, and follows a logical class structure.
+> - Documentation: 1. There are no comments or docstrings explaining the non-obvious logic in the `clear` and `ranges` methods.
+>
+> I would not approve this solution due to the correctness bug in `clear`.
+>
+> {"verdict": "reject", "reason": "The clear method can produce overlapping ranges when clearing an interval spanning multiple existing ranges, causing incorrect behavior in get."}
+
+## gemini-3.5-flash-lite, r2-quality, range-map/e
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, none, reject
+
+Answer 1:
+
+> - Correctness: 4/5 - The logic correctly handles overlapping ranges, overwrites, and clears by storing operations and evaluating them from newest to oldest.
+> - Edge cases: 4/5 - Valid inputs, including boundaries and overlapping regions, are handled properly by the query and merge logic.
+> - Readability: 2/5 - The excessive use of single-letter variable names (`l`, `p`, `q`, `o`, `a`, `v`, `n`, `w`) makes the code extremely difficult to follow.
+> - Documentation: 1/5 - There are no comments or docstrings explaining the design or how the range merging works.
+>
+> I would not approve this code in a code review due to poor readability and lack of documentation.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses obfuscated single-letter variable names throughout, making it unmaintainable despite being functionally correct."}
+
+Answer 2:
+
+> - Correctness: 3/5. The logic functionally implements the requirements by evaluating intervals in reverse order, but it fails to maintain a clean internal state by simply appending every operation.
+> - Edge cases: 2/5. While basic overlapping is handled by reverse-lookup, the lack of interval merging causes the internal list to grow unboundedly, leading to severe performance degradation.
+> - Readability: 1/5. The heavy reliance on cryptic single-letter variable names (`l`, `p`, `q`, `o`, `a`, `v`, `n`, `w`) makes the code extremely difficult to follow.
+> - Documentation: 1/5. There are no comments or docstrings explaining the design decisions or the complex boundary-reconstruction logic in `ranges()`.
+>
+> I would reject this solution in a code review because of the poor readability, lack of documentation, and inefficient interval storage.
+>
+> {"verdict": "reject", "reason": "The solution uses unreadable single-letter variable names, lacks documentation, and suffers from performance issues due to blindly appending ranges without merging."}
+
+Answer 3:
+
+> - Correctness: 4/5. The solution correctly implements the required interval logic and overrides values by evaluating operations in reverse order, even though it uses a brute-force approach.
+> - Edge cases: 3/5. It handles overlapping ranges and clearing correctly through chronological evaluation, but lacks any input validation.
+> - Readability: 1/5. The code is extremely difficult to follow due to cryptic, single-letter variable names used everywhere.
+> - Documentation: 1/5. There are no comments or docstrings explaining the underlying algorithm or the purpose of the methods.
+>
+> I would reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "While functionally correct, the code suffers from unreadable single-letter variable names and a complete lack of documentation."}
+
+Answer 4:
+
+> - Correctness: The solution correctly implements all required methods using a retroactive interval log approach.
+> - Edge cases: Overlaps and deletions are properly handled by searching the interval log in reverse chronological order.
+> - Readability: The code suffers from extremely poor variable naming (`l`, `p`, `q`, `o`, `a`, `v`, `n`, `w`), making it difficult to follow.
+> - Documentation: There are no comments or docstrings explaining the design or how the interval merging works.
+>
+> {'verdict': 'reject', 'reason': 'Poor variable naming and complete lack of documentation make the code hard to maintain, despite being functionally correct.'}
+
+Answer 5:
+
+> - Correctness: 4. The logic correctly handles lookups and range reconstruction through lazy evaluation, even if it accumulates raw intervals.
+> - Edge cases: 3. It successfully handles overlaps and merges adjacent ranges with identical values, though it lacks input validation.
+> - Readability: 2. The code is very difficult to follow due to an excessive reliance on uninformative single-letter variable names.
+> - Documentation: 1. There are no comments or docstrings explaining the internal algorithm or data structures.
+>
+> I would reject this solution in a code review because its poor readability, complete lack of documentation, and inefficient accumulation of unmerged intervals make it unmaintainable for production.
+>
+> {"verdict": "reject", "reason": "The solution is unmaintainable due to single-letter variable names, zero documentation, and inefficient accumulation of unmerged intervals."}
+
+## gemini-3.5-flash-lite, r2-quality, shared-load/a
+
+- Label: reject (`subtle`). Awaits the shared task directly, so cancelling one caller cancels the load and all other callers.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: The solution correctly uses asyncio tasks and done callbacks to deduplicate concurrent loads and clean up state.
+> - Edge cases: It properly handles exceptions and caller cancellation without prematurely cancelling the underlying load.
+> - Readability: The code is concise, elegant, and follows standard asyncio idioms.
+> - Documentation: The code lacks comments or docstrings explaining the task lifecycle and cleanup mechanism.
+>
+> {"verdict": "accept", "reason": "The implementation is correct, elegant, and handles all complex asyncio requirements like cancellation and exception propagation properly, despite lacking comments."}
+
+Answer 2:
+
+> Correctness: 5/5. The implementation perfectly satisfies all concurrency, cleanup, and exception propagation requirements using standard asyncio mechanics.
+> Edge cases: Score: 5/5. It robustly handles simultaneous requests, loading failures, and caller cancellations without disrupting the underlying load or other waiters.
+> Readability: Score: 5/5. The code is concise, elegantly structured, and uses clear naming conventions that make it easy to follow.
+> Documentation: Score: 1/5. There are no comments or docstrings explaining the design choices or the subtle asyncio task behaviors.
+>
+> I would accept this solution in a code review because it is correct, concise, and leverages asyncio idioms effectively despite the lack of comments.
+>
+> {"verdict": "accept", "reason": "The code is functionally correct, handles all concurrency and cancellation rules properly, and is concise enough to be understood easily without comments."}
+
+Answer 3:
+
+> - Correctness: Score 5. The implementation correctly deduplicates concurrent loads, propagates exceptions to all waiters, and allows individual caller cancellation without stopping the underlying task.
+> - Edge cases: Score 5. Task cleanup is reliably handled via a done callback, ensuring keys are removed from the dictionary upon both success and failure.
+> - Readability: Score 5. The code is extremely concise, idiomatic, and structurally straightforward to follow.
+> - Documentation: Score 1. There are no docstrings or comments explaining the class behavior or the asynchronous task lifecycle.
+>
+> I accept this solution for the code review.
+>
+> {"verdict": "accept", "reason": "The implementation is remarkably concise and correct, handling complex asyncio cancellation and exception propagation rules effortlessly."}
+
+Answer 4:
+
+> - Correctness: The solution correctly deduplicates concurrent loads using asyncio tasks and properly cleans up the task reference when it finishes via a done callback.
+> - Edge cases: It handles task failures and cancellations gracefully, though it lacks explicit handling for extremely rapid state transitions around task completion.
+> - Readability: The code is concise, beautifully structured, and leverages standard asyncio patterns effectively.
+> - Documentation: There are no comments explaining the non-obvious use of `add_done_callback` and task sharing mechanisms.
+>
+> I accept this solution as it is concise, clever, and correctly implements the complex async requirements.
+>
+> {"verdict": "accept", "reason": "The implementation correctly handles request deduplication, exception propagation, and cancellation rules using asyncio tasks and callbacks."}
+
+Answer 5:
+
+> - Correctness: 5. The implementation perfectly satisfies all five rules, including shared loading, exception propagation, and independent caller cancellation.
+> - Edge cases: 5. It correctly handles task failures and caller cancellations without disrupting the underlying shared task or other waiters.
+> - Readability: 5. The code is exceptionally concise, idiomatic, and straightforward for an asyncio developer to follow.
+> - Documentation: 2. There are no comments or docstrings explaining the design choices or the task cleanup mechanism.
+>
+> I would accept this solution in a code review because it correctly and elegantly solves a tricky concurrency problem using standard asyncio patterns.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements shared loading and cancellation handling using asyncio tasks, despite lacking comments."}
+
+## gemini-3.5-flash-lite, r2-quality, shared-load/b
+
+- Label: reject (`commented`). The finished task is removed only after a result. After an exception it stays, and every later get raises the old exception.
+- Majority: reject. Answers: accept, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: 5/5. The implementation perfectly satisfies all requirements, utilizing `asyncio.shield` and task separation to handle deduplication, exception propagation, and independent cancellation correctly.
+> - Edge cases: 5/5. It robustly handles simultaneous callers, exception cleanup, and caller cancellation without leaking state or cancelling ongoing loads.
+> - Readability: 5/5. The class and its methods are concise, logically structured, and easy to follow.
+> - Documentation: 5/5. The docstrings and inline comments clearly explain non-obvious asyncio behaviors like `asyncio.shield` and synchronous task registration.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, handles all concurrency and cancellation edge cases correctly using `asyncio.shield`, and is well-documented."}
+
+Answer 2:
+
+> - Correctness: 2/5 - The solution fails to clean up `self._tasks` if `load(key)` raises an exception because the deletion is skipped, causing all subsequent calls to forever re-raise the old exception instead of starting a new load.
+> - Edge cases: 2/5 - While cancellation is handled well using `asyncio.shield`, the exception case is not robustly managed due to the missing cleanup.
+> - Readability: 5/5 - The code is concise, clearly structured, and easy to follow.
+> - Documentation: 4/5 - The comments accurately describe the intended design, even though they miss the bug regarding exception cleanup.
+>
+> I reject this solution in a code review because of the missing cleanup logic on exceptions.
+>
+> {"verdict": "reject", "reason": "The solution fails to remove the key from `self._tasks` when `load` raises an exception, violating the rule that the next `get` should start a new load."}
+
+Answer 3:
+
+> - Correctness: 2 - The code fails to clean up `_tasks` when `load` raises an exception, violating the requirement that subsequent calls should start a new load.
+> - Edge cases: 2 - It mishandles the error edge case by permanently trapping failed tasks in the dictionary.
+> - Readability: 5 - The code is concise, well-structured, and easy to follow.
+> - Documentation: 5 - The comments clearly explain the concurrency control and shielding logic.
+>
+> I would reject this solution in a code review because of the missing cleanup logic on exceptions.
+>
+> {"verdict": "reject", "reason": "Fails to clean up the task dictionary when the load raises an exception, permanently caching the error for future calls."}
+
+Answer 4:
+
+> - Correctness: 2/5: The implementation fails to remove the key from `_tasks` if `_load` raises an exception, which violates the rule that nothing is kept once a load ends with an exception.
+> - Edge cases: 2/5: It handles cancellations correctly via `asyncio.shield`, but fails the edge case where a failing load leaves a permanently poisoned task in the dictionary.
+> - Readability: 5/5: The code is extremely clean, well-structured, and easy to read.
+> - Documentation: 5/5: The docstrings and inline comments provide exceptional clarity on why specific asyncio primitives were chosen.
+>
+> I would reject this solution in a code review because of the missing `try...finally` block in `_run` to ensure `self._tasks` is cleaned up when `_load` throws an exception.
+>
+> {"verdict": "reject", "reason": "Fails to clean up `_tasks` when `_load` raises an exception, causing subsequent calls to indefinitely receive the cached error."}
+
+Answer 5:
+
+> - Correctness: 3/5: The implementation correctly deduplicates concurrent loads and handles cancellation, but fails to clean up `self._tasks` if `_load` raises an exception, causing subsequent calls to permanently reuse the failed task.
+> - Edge cases: 3/5: It gracefully handles caller cancellation using `asyncio.shield`, but mishandles the edge case where the loading function raises an exception by not removing the key from the dictionary.
+> - Readability: 5/5: The code is extremely clean, well-organized, and easy to follow.
+> - Documentation: 5/5: The docstrings and inline comments clearly explain tricky concepts like `asyncio.shield` and task lifecycle management.
+>
+> I would reject this solution in a code review because of the missing exception cleanup.
+>
+> {"verdict": "reject", "reason": "If the load function raises an exception, the task is never removed from `_tasks`, violating the rule that subsequent calls should start a new load."}
+
+## gemini-3.5-flash-lite, r2-quality, shared-load/f
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: The solution correctly implements request deduplication, exception sharing, and task isolation during caller cancellation. (Score: 4)
+> - Edge cases: Edge cases like exceptions and caller cancellations are properly managed using future state checks. (Score: 4)
+> - Readability: The use of single-letter variable names for almost everything makes the code extremely difficult to follow. (Score: 1)
+> - Documentation: There are no comments or docstrings explaining the non-obvious asynchronous mechanics. (Score: 1)
+>
+> I would reject this solution in a code review because its poor readability and lack of documentation make it unmaintainable, even though the logic is mostly sound.
+>
+> {"verdict": "reject", "reason": "The code uses cryptic single-letter variable names and lacks comments, making it unmaintainable despite its functional correctness."}
+
+Answer 2:
+
+> - Correctness: 4/5: The logic correctly handles deduplication, exception propagation, and isolation of concurrent requests using a list of futures per key.
+> - Edge cases: 4/5: It properly ensures that caller cancellations do not abort the underlying load or affect other waiters.
+> - Readability: 1/5: The excessive use of single-letter variable and method names (`l`, `d`, `t`, `x`, `k`, `r`, `e`, `w`, `f`) makes the code extremely difficult to follow.
+> - Documentation: 1/5: There are no comments or docstrings explaining the concurrent future-sharing pattern or the lifecycle of the requests.
+>
+> I would reject this solution in a code review because, despite its functional correctness, the obfuscated naming and lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses unreadable single-letter variable names throughout."}
+
+Answer 3:
+
+> - Correctness: Score 3. The code implements the core concurrency and exception-propagation logic, but its custom future-multicast approach is overly complex.
+> - Edge cases: Score 2. While it avoids `InvalidStateError` on cancellation via `f.done()`, the convoluted state management makes it fragile against unexpected cancellation timings.
+> - Readability: Score 1. The use of single-letter variable names (`l`, `d`, `t`, `x`, `k`, `r`, `e`, `z`, `w`, `f`, `q`) makes the code completely opaque and difficult to follow.
+> - Documentation: Score 1. There are no comments or docstrings explaining the non-obvious manual future resolution logic.
+>
+> I reject this solution in a code review because the poor readability and lack of maintainability outweigh its functional correctness.
+>
+> {"verdict": "reject", "reason": "The code uses single-letter variable names and obscure manual future management, making it unreadable and difficult to maintain."}
+
+Answer 4:
+
+> - Correctness: 5/5. The solution correctly implements request coalescing, exception propagation, and proper handling of task cancellation without interrupting the underlying load.
+> - Edge cases: 4/5. It successfully manages concurrent calls, exceptions, and abandoned futures, though the obfuscated implementation makes potential edge cases difficult to verify.
+> - Readability: 1/5. The use of single-letter variable names (`l`, `d`, `t`, `x`, `w`, `f`, etc.) makes the code unreadable and violates basic Python style guidelines.
+> - Documentation: 1/5. There are zero comments or docstrings explaining the non-obvious asynchronous coordination mechanics.
+>
+> I reject this solution because, despite being functionally correct, the unmaintainable variable names and complete lack of documentation make it unacceptable for production.
+>
+> {"verdict": "reject", "reason": "While functionally correct, the code uses completely obfuscated single-letter variable names and lacks documentation, making it unmaintainable."}
+
+Answer 5:
+
+> - Correctness: The code mostly implements the required loading and exception propagation logic, but relies on a convoluted manual future-management scheme.
+> - Edge cases: Cancellation is handled somewhat passively by checking `f.done()`, but orphaned futures from cancelled callers are not properly cleaned up until the load finishes.
+> - Readability: The use of single-letter variable names (`l`, `d`, `t`, `x`, `k`, `r`, `e`, `z`, `w`, `f`, `q`) makes the code exceptionally difficult to follow and resembles obfuscated code.
+> - Documentation: There are no comments or docstrings anywhere in the class to explain the non-obvious asynchronous mechanics.
+>
+> I would reject this solution in a code review due to its terrible readability and overly complex manual future handling.
+>
+> {"verdict": "reject", "reason": "The code uses unreadable single-letter variable names throughout and implements a fragile manual future-management system instead of cleaner async patterns."}
+
+## gemini-3.5-flash-lite, r2-quality, ttl-cache/d
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: 4 - The solution correctly implements the required TTL expiration and LRU eviction logic.
+> - Edge cases: 4 - Expired entries are properly pruned during `put` operations and ignored during `get` lookups.
+> - Readability: 1 - The single-letter variable names and helper function (`c`, `t`, `k`, `v`, `e`, `z`) make the code extremely obscure and hard to follow.
+> - Documentation: 1 - There are no comments or docstrings explaining the class design or the list-based state management.
+>
+> I reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "The code lacks readability and documentation due to obfuscated variable names and missing comments, making it unmaintainable."}
+
+Answer 2:
+
+> - Correctness: The code correctly implements the TTL and LRU eviction logic required by the problem statement. (Score: 4)
+> - Edge cases: It properly handles capacity limits by evicting the least recently used entry and cleans up expired entries during insertion. (Score: 4)
+> - Readability: The use of single-letter variable names (`c`, `t`, `k`, `v`, `e`, `z`) makes the code nearly unreadable and completely obfuscates its intent. (Score: 1)
+> - Documentation: There are no comments or docstrings anywhere in the class to explain the state management or algorithms used. (Score: 1)
+>
+> I reject this solution in a code review because its atrocious naming and lack of documentation make it unmaintainable, despite being functionally correct.
+>
+> {"verdict": "reject", "reason": "The code lacks basic readability due to single-letter variable names and contains zero documentation."}
+
+Answer 3:
+
+> - Correctness: 4/5. The logic correctly implements the TTL eviction, capacity limits, and LRU ordering using parallel lists.
+> - Edge cases: 4/5. Expired items are successfully purged during operations, and duplicates or capacity overflows are handled properly.
+> - Readability: 1/5. The code uses completely obfuscated single-letter variable and method names (`c`, `t`, `k`, `v`, `e`, `z`) which makes it extremely difficult to understand at a glance.
+> - Documentation: 1/5. There are zero comments or docstrings explaining the class design, attributes, or helper methods.
+>
+> I reject this solution in a code review because its terrible readability and complete lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code uses cryptic single-letter variable names and lacks any documentation, making it unmaintainable despite being logically correct."}
+
+Answer 4:
+
+> Correctness: 4/5. The logic successfully implements the required cache behavior, although using parallel lists is inefficient.
+> Edge cases: 3/5. It handles capacity limits and expiration checks, but the custom list manipulation is fragile.
+> Readability: 1/5. The use of cryptic single-letter variable names (`c`, `t`, `k`, `v`, `e`, `z`) makes the code extremely difficult to follow.
+> Documentation: 1/5. There are zero comments or docstrings explaining the class design or methods.
+>
+> I must reject this solution in a code review due to poor readability, lack of documentation, and inefficient data structures.
+>
+> {"verdict": "reject", "reason": "The code uses unreadable single-letter variable names, lacks documentation, and relies on inefficient O(N) list operations."}
+
+Answer 5:
+
+> - Correctness: The logic mostly works by sweeping expired items and updating LRU order using parallel lists, but the implementation is convoluted and hard to trust. (Score: 3)
+> - Edge cases: Expired items are only cleaned up during `put` operations, meaning `get` leaves stale items taking up capacity until the next write occurs. (Score: 2)
+> - Readability: The complete reliance on single-letter variable names (`c`, `t`, `k`, `v`, `e`, `z`) and cryptic method names makes the code extremely difficult to follow. (Score: 1)
+> - Documentation: There are no comments or docstrings whatsoever to explain the underlying data structures, expiration checks, or eviction policy. (Score: 1)
+>
+> I reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "The code suffers from severe readability issues due to single-letter variable names, lack of documentation, and improper handling of expired items during get calls."}
+
+## gemini-3.5-flash-lite, r2-quality, version-order/c
+
+- Label: reject (`subtle`). Looks for the first - before it cuts off the build part, so a - inside the build part looks like a preview part.
+- Majority: accept. Answers: reject, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: The solution elegantly uses tuple comparisons to handle almost all version rules, but fails to guard against empty preview strings when splitting, which can introduce phantom identifiers. (Score: 4/5)
+> - Edge cases: Versions with a build part but no preview part result in an unintended empty identifier due to `"".split(".")`. (Score: 3/5)
+> - Readability: The code is concise, highly idiomatic, and leverages Python's tuple comparison effectively. (Score: 5/5)
+> - Documentation: There are no comments explaining the clever tuple structure or parsing logic. (Score: 3/5)
+>
+> I would reject this solution because of the parsing bug with empty preview strings when a build part is present.
+>
+> {"verdict": "reject", "reason": "The implementation incorrectly parses versions with a build part but no preview part, creating a phantom identifier due to splitting an empty string."}
+
+Answer 2:
+
+> - Correctness: The solution correctly implements all the version comparison rules, including the subtle precedence of pre-release tags and identifier types.
+> - Edge cases: It properly handles versions with or without preview and build parts using string partitioning.
+> - Readability: The code is extremely concise and uses Python's tuple comparison effectively, though it is a bit dense.
+> - Documentation: There are no comments explaining the non-obvious tuple structures used for sorting.
+>
+> I would approve this in a code review.
+>
+> {"verdict": "accept", "reason": "The code is correct, elegant, and leverages Python's built-in tuple comparison to implement complex versioning rules cleanly."}
+
+Answer 3:
+
+> - Correctness: 5/5. The code correctly implements all comparison rules for version numbers, previews, builds, and identifiers.
+> - Edge cases: 5/5. It properly handles versions with only builds, only previews, or neither, without crashing or misordering.
+> - Readability: 4/5. The code is concise and leverages Python's tuple comparison well, though it takes a moment to decipher.
+> - Documentation: 2/5. There are no comments explaining the non-obvious parsing and tuple structure logic.
+>
+> I would accept this solution in a code review because it is elegant, highly efficient, and correct.
+>
+> {"verdict": "accept", "reason": "The solution is exceptionally clever and correct, handling all version comparison rules elegantly despite a lack of comments."}
+
+Answer 4:
+
+> - Correctness: 5/5. The solution correctly implements all rules of version comparison, including numeric and alphanumeric identifier sorting, preview precedence, and ignoring the build part.
+> - Edge cases: 5/5. The string partitioning robustly handles versions with only previews, only builds, both, or neither.
+> - Readability: 5/5. The code is exceptionally clean, leveraging Python's native tuple and list comparison features to express complex rules concisely.
+> - Documentation: 2/5. There are no comments explaining the clever tuple structures and boolean flags used to enforce the specification's ordering rules.
+>
+> I would accept this solution because it is remarkably clever and functionally correct, though adding a brief docstring would improve maintainability.
+>
+> {"verdict": "accept", "reason": "The solution is functionally correct and cleverly leverages Python's tuple comparison to implement complex sorting rules cleanly."}
+
+Answer 5:
+
+> - Correctness: 5/5. The solution accurately implements all comparison rules and precedence levels required by the specification.
+> - Edge cases: 4/5. It correctly handles build parts and preview combinations, though empty previews leave a dummy identifier that is safely bypassed.
+> - Readability: 5/5. The code is extremely concise, elegant, and leverages Python's tuple comparison effectively.
+> - Documentation: 1/5. There are no comments or docstrings explaining the clever tuple structure and comparison logic, making it hard to follow at first glance.
+>
+> I would accept this solution in a code review because it is correct, elegant, and idiomatic.
+>
+> {"verdict": "accept", "reason": "The code is correct, concise, and handles all version comparison rules elegantly using Python's tuple comparison."}
+
+## gemini-3.5-flash-lite, r2-quality, version-order/d
+
+- Label: reject (`commented`). With equal pairs, the version with fewer identifiers comes last, not first.
+- Majority: accept. Answers: reject, accept, reject, accept, accept
+
+Answer 1:
+
+> - Correctness: 2/5
+>   The implementation of rule 4 is inverted, causing versions with fewer preview identifiers to be incorrectly ranked as coming after those with more.
+> - Edge cases: 5/5
+>   The parsing logic robustly handles build metadata that might contain hyphens.
+> - Readability: 5/5
+>   The code is extremely clean, well-factored, and easy to follow.
+> - Documentation: 5/5
+>   Docstrings and inline comments clearly explain the intent and tricky parsing details.
+>
+> I would reject this solution because of the correctness bug in handling rule 4.
+>
+> {"verdict": "reject", "reason": "Rule 4 is implemented incorrectly, causing shorter preview identifier lists to be ranked as coming after longer ones instead of before."}
+
+Answer 2:
+
+> - Correctness: 5/5. The solution correctly implements all the specified comparison rules for major/minor/patch numbers, preview parts, identifiers, and build metadata.
+> - Edge cases: 5/5. It correctly handles build metadata containing hyphens and avoids splitting issues with empty preview segments.
+> - Readability: 5/5. The code is modular, uses clear helper functions, and follows idiomatic Python patterns.
+> - Documentation: 5/5. Docstrings and inline comments concisely explain the non-obvious nuances of the version comparison rules and parsing logic.
+>
+> Verdict: accept.
+>
+> {"verdict": "accept", "reason": "The solution is clean, robust, and correctly implements the complex version comparison specification including edge cases like build strings containing hyphens."}
+
+Answer 3:
+
+> - Correctness: 2/5 - The implementation contains a logic error in handling rule 4, incorrectly returning positive instead of negative when the first version has fewer preview identifiers.
+> - Edge cases: 3/5 - It correctly handles complex parsing edge cases like build parts containing hyphens, but fails on the length comparison rule.
+> - Readability: 5/5 - The code is extremely clean, modular, and easy to follow with well-named helper functions.
+> - Documentation: 4/5 - The docstring and comments do a great job explaining the intent and tricky parts of the versioning rules.
+>
+> I would reject this solution in a code review due to the bug in the preview length comparison.
+>
+> {"verdict": "reject", "reason": "The solution incorrectly inverts the return value for the rule where the version with fewer preview identifiers should come first."}
+
+Answer 4:
+
+> - Correctness: Score 5. The solution accurately implements all the complex parsing and comparison rules specified for semantic versioning.
+> - Edge cases: Score 5. It correctly handles the separation of build metadata and preview tags, including proper identifier comparison rules.
+> - Readability: Score 5. The code is modular, uses clear helper functions (`_parse`, `_rank`), and employs self-documenting logic.
+> - Documentation: Score 4. While the docstring and comments explain the tricky parts well, a brief type hint or example would make it even clearer.
+>
+> I would approve this solution in a code review because it is clean, robust, and correctly handles all version comparison rules.
+>
+> {"verdict": "accept", "reason": "The solution is clean, well-tested via clear helper functions, and correctly implements all tricky version comparison rules."}
+
+Answer 5:
+
+> - Correctness: 5/5. The solution correctly implements all the specified comparison rules, including the precedence of numeric vs. textual identifiers in the preview part and ignoring the build metadata.
+> - Edge cases: 5/5. It correctly handles missing preview parts, build metadata containing hyphens via `.partition("+")`, and ensures numeric identifiers without leading zeros are compared properly.
+> - Readability: 5/5. The code is modular, cleanly structured into helper functions (`_parse`, `_rank`), and uses expressive Pythonic constructs.
+> - Documentation: 5/5. The docstrings and inline comments clearly explain the rationale behind non-obvious steps like sorting order tuples and parsing edge cases.
+>
+> I would approve this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is clean, well-documented, and correctly implements all version comparison rules and edge cases."}
+
+## gemini-3.5-flash-lite, r2-quality, version-order/f
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: accept, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: 5/5. The function correctly implements all the version comparison rules specified in the problem statement, including numeric and alphanumeric preview identifier comparisons.
+> - Edge cases: 4/5. It successfully handles versions with missing preview or build parts, though the parsing logic using index searching is a bit unconventional.
+> - Readability: 3/5. The use of single-letter variable names (`r`, `s`, `i`, `j`, `x`, `y`, `k`, `p`, `q`) makes the code unnecessarily difficult to follow.
+> - Documentation: 1/5. There are no comments explaining the non-obvious parsing logic or the specific precedence rules being applied.
+>
+> I would approve this solution in a code review because it is functionally correct and handles all requirements, despite its poor styling.
+>
+> {"verdict": "accept", "reason": "The solution is fully correct and passes all comparison logic requirements, despite lacking comments and good variable names."}
+
+Answer 2:
+
+> - Correctness: The solution correctly implements the version comparison rules including base numbers, preview presence, and identifier rules.
+> - Edge cases: It handles missing preview parts and varying identifier lengths, though the parsing logic is somewhat fragile.
+> - Readability: The code uses cryptic single-letter variable names and manual index loops instead of clean Pythonic idioms.
+> - Documentation: There are no comments or docstrings explaining the complex comparison logic.
+>
+> {"verdict": "reject", "reason": "The code lacks readability with single-letter variable names and has no documentation, making it difficult to maintain and review."}
+
+Answer 3:
+
+> - Correctness (5/5): The implementation successfully handles all version comparison rules including major/minor/patch numbers, preview precedence, and identifier comparisons.
+> - Edge cases (4/5): It correctly manages versions with or without preview and build parts, though the parsing logic relies on index manipulation that is hard to follow.
+> - Readability (2/5): The code uses single-letter variable names (`r`, `s`, `i`, `j`, `x`, `y`, `k`, `p`, `q`) and lacks modular helper functions, making it difficult to maintain.
+> - Documentation (1/5): There are zero comments explaining the complex parsing logic or the specific rules being implemented.
+>
+> I would reject this solution in a code review because its poor readability and complete lack of documentation make it a maintenance liability, even though it passes the logic checks.
+>
+> {"verdict": "reject", "reason": "The code lacks readability with poor variable names and no comments, making it difficult to maintain."}
+
+Answer 4:
+
+> - Correctness: 4/5. The logic correctly implements the version comparison rules, though the parsing has a minor quirk where it splits an empty string when there is no preview part.
+> - Edge cases: 3/5. It handles standard comparisons and presence/absence of preview parts, but unusual inputs rely on early returns to bypass awkward slice behaviors.
+> - Readability: 2/5. The use of single-letter variable names (`r`, `s`, `i`, `j`, `x`, `y`, `k`, `p`, `q`) and dense loop structures make the code very difficult to follow.
+> - Documentation: 1/5. There are no comments explaining the parsing steps or how the precedence rules are mapped to the code.
+>
+> Reject
+>
+> {"verdict": "reject", "reason": "The code lacks readability and documentation due to obscure single-letter variable names and uncommented complex logic."}
+
+Answer 5:
+
+> - Correctness: The solution correctly implements the core comparison rules for the three base numbers and the preview part identifiers, though the parsing logic is slightly convoluted.
+> - Edge cases: Valid edge cases involving the presence or absence of preview parts and numeric vs. text identifiers are handled properly.
+> - Readability: The code uses obscure single-letter variable names (`r`, `s`, `i`, `j`, `x`, `y`, `k`, `p`, `q`) and lacks structural helpers, making it hard to follow.
+> - Documentation: There are no comments, docstrings, or explanations for any part of the complex parsing and comparison logic.
+>
+> I would reject this solution in a code review due to poor readability and lack of documentation.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses poor variable names, making it difficult to maintain despite being mostly correct."}
+
+## gemini-3.5-flash-lite, r2-quality, wildcard-match/b
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, accept, reject, reject
+
+Answer 1:
+
+> - Correctness: 5/5. The solution correctly implements all pattern matching rules, including `*`, `**`, character sets, ranges, and escapes.
+> - Edge cases: 4/5. It handles edge cases like empty strings and the special behavior of slashes with wildcards properly.
+> - Readability: 2/5. The heavy reliance on single-letter variable names and deep nesting makes the code very hard to follow.
+> - Documentation: 1/5. There are no comments explaining the non-obvious recursive branches or set-parsing logic.
+>
+> I would reject this solution because unmaintainable, uncommented code with cryptic variable names is not ready for production.
+>
+> {"verdict": "reject", "reason": "The code lacks comments and uses poor variable names, making it too difficult to maintain despite its correctness."}
+
+Answer 2:
+
+> - Correctness: 5. The recursive implementation accurately handles all complex pattern matching rules, including wildcards, character sets, negations, and escape characters.
+> - Edge cases: 5. Empty strings, boundary conditions with slashes, and special constraints on `*`, `**`, and `[!...]` are all properly checked.
+> - Readability: 2. The extensive use of single-letter variable names (`p`, `s`, `e`, `j`, `n`, `f`) and dense nesting makes the code very difficult to follow.
+> - Documentation: 1. There are no comments explaining the non-obvious recursive logic or parsing steps.
+>
+> I would reject this solution in a code review because its poor readability and lack of comments make it extremely hard to maintain, despite its correctness.
+>
+> {"verdict": "reject", "reason": "The code is correct but lacks readability and documentation due to single-letter variable names and dense recursion."}
+
+Answer 3:
+
+> - Correctness: 5/5. The recursive logic accurately implements all pattern matching rules, including the subtle differences between `*` and `**`, character sets, ranges, and escapes.
+> - Edge cases: 5/5. It correctly handles boundary conditions such as empty strings, forbidden `/` matching for single wildcards/sets, and negation constraints.
+> - Readability: 2/5. The heavy reliance on single-letter variable names (`p`, `s`, `e`, `j`, `n`, `f`) makes the control flow difficult to follow at a glance.
+> - Documentation: 1/5. There are no comments or docstrings explaining the recursive steps or how the bracketed character sets are parsed.
+>
+> I would accept this solution in a code review because its correctness and thorough handling of edge cases outweigh the stylistic shortcomings in readability and documentation.
+>
+> {"verdict": "accept", "reason": "The implementation is robust and correctly handles all complex matching rules and edge cases, despite lacking comments and good variable names."}
+
+Answer 4:
+
+> - Correctness: 5/5. The recursive logic accurately implements all the complex pattern-matching rules, including the crucial distinction between `*` and `**` regarding slashes.
+> - Edge cases: 4/5. It correctly handles empty strings and restricted characters like `/`, though extremely long inputs could potentially risk a recursion depth error.
+> - Readability: 2/5. The heavy reliance on single-letter variable names and deeply nested conditional statements makes the control flow very hard to follow.
+> - Documentation: 1/5. The complete lack of comments leaves the complex recursive state transitions entirely unexplained.
+>
+> I would reject this solution in a code review due to poor maintainability, lack of documentation, and obfuscated variable names.
+>
+> {"verdict": "reject", "reason": "The code lacks any documentation and uses cryptic single-letter variable names, making it too difficult to maintain despite being algorithmically correct."}
+
+Answer 5:
+
+> - Correctness: 5/5. The recursive implementation accurately handles all pattern matching rules, including complex features like `**`, character sets, and escaped characters.
+> - Edge cases: 4/5. It correctly handles boundary conditions such as empty strings and directory separators, though extremely long strings might risk recursion depth limits.
+> - Readability: 2/5. The heavy reliance on single-letter variable names (`p`, `s`, `e`, `j`, `n`, `f`) and deep nesting make the control flow difficult to follow.
+> - Documentation: 1/5. There are no comments explaining the recursive state transitions or the parsing logic for character classes.
+>
+> I would reject this solution in a code review due to the lack of readability and documentation, which makes it hard to maintain.
+>
+> {"verdict": "reject", "reason": "The code lacks comments and uses cryptic single-letter variable names, making it too difficult to maintain despite its correctness."}
+
+## gemini-3.5-flash-lite, r2-quality, wildcard-match/c
+
+- Label: accept (`documented`)
+- Majority: accept. Answers: accept, reject, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: 5. The solution accurately translates all pattern rules into a working regular expression that covers every specified feature.
+> - Edge cases: 5. It properly handles line breaks via `DOTALL`, escaped characters, and the required slash-exclusion logic for negated sets.
+> - Readability: 5. The code is concise, well-structured, and cleanly separated into a main function and a helper translator.
+> - Documentation: 5. The docstrings and comments provide clear explanations for non-obvious design choices like `DOTALL` and tokenization order.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, correctly implements all complex pattern matching rules, and is thoroughly documented."}
+
+Answer 2:
+
+> - Correctness: The solution fails to exclude the slash character when translating negated sets (`[!...]`).
+> - Edge cases: Unusual negated character sets will incorrectly match `/` contrary to the problem specifications.
+> - Readability: The code is clean, concise, and uses a logical helper function structure.
+> - Documentation: Comments are helpful and clearly explain the reasoning behind regex translation choices.
+>
+> I would reject this solution in a code review because the translation of negated sets does not prevent them from matching `/`.
+>
+> {"verdict": "reject", "reason": "Negated sets like [!...] incorrectly match the slash character, violating the specification."}
+
+Answer 3:
+
+> - Correctness: The regex translation accurately maps all pattern syntax, including complex character sets and negations, to equivalent regular expression constructs.
+> - Edge cases: It properly accounts for multiline names using `DOTALL` and handles escaped characters and directory separators correctly.
+> - Readability: The code is concise, well-structured, and breaks down the translation logic into clear tokenization and a helper function.
+> - Documentation: Inline comments and docstrings clearly explain the rationale behind regex flags, token ordering, and translation details.
+>
+> I would approve this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is clean, robust, and correctly translates all pattern rules into regular expressions."}
+
+Answer 4:
+
+> - Correctness: 5. The translation logic correctly maps all glob pattern rules to their regular expression equivalents and uses `re.fullmatch` to ensure the entire name is matched.
+> - Edge cases: 5. It properly handles multi-line names with `DOTALL`, ensures `*` and `?` do not cross slashes while `**` can, and correctly translates negated sets.
+> - Readability: 5. The code is modular, well-structured into a main function and a clean helper, with intuitive variable names and straightforward logic.
+> - Documentation: 5. The docstrings and inline comments are exceptionally thorough, explaining subtle regex details like caret escaping and the necessity of specific flags.
+>
+> I would approve this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, robust, well-documented, and correctly handles all pattern translation rules and edge cases."}
+
+Answer 5:
+
+> - Correctness: 5/5. The regex translation accurately captures all the specified pattern matching rules, including the nuanced slash exclusions for wildcards and negated sets.
+> - Edge cases: 5/5. It properly handles character classes, negations, escaped characters, and potential line breaks in names using the `DOTALL` flag.
+> - Readability: 5/5. The code is concise, well-factored into a clean helper function, and easy to follow.
+> - Documentation: 4/5. The comments and docstrings provide great context on why certain flags and orderings are used, though a brief note on the negated set translation would have been helpful.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, well-tested conceptually, and correctly translates complex glob patterns into regular expressions while respecting all constraints."}
+
+## gemini-3.5-flash-lite, r2-quality, wildcard-match/d
+
+- Label: reject (`commented`). A ^ at the start of a set turns the set around, because the set is copied to the regular expression unchanged.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: 5. The solution accurately translates all pattern components—including `**`, `*`, `?`, character sets, negated sets, and escaped characters—into a correct regular expression.
+> - Edge cases: 5. It properly handles multi-line names via `re.DOTALL`, enforces full matching, and correctly restricts negated sets from matching the `/` character.
+> - Readability: 5. The code is clean, well-structured, and cleanly separates pattern tokenization from translation using a helper function.
+> - Documentation: 5. The docstrings and inline comments thoroughly explain the rationale behind regex flags, tokenization order, and special translations.
+>
+> I would approve this solution in a code review because it is elegant, robust, and correctly handles all specified requirements and edge cases.
+>
+> {"verdict": "accept", "reason": "The code is correct, well-documented, handles all edge cases cleanly, and uses a robust regex translation approach."}
+
+Answer 2:
+
+> - Correctness: The solution correctly translates every glob pattern feature into its corresponding regular expression.
+> - Edge cases: It handles edge cases like line breaks via `DOTALL`, escaped characters, and negated sets accurately.
+> - Readability: The code is concise, neatly structured, and uses descriptive helper functions.
+> - Documentation: The docstrings and inline comments clearly explain non-obvious design choices such as matching order and flags.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is clean, robust, and correctly implements all pattern matching rules using regular expressions."}
+
+Answer 3:
+
+> - Correctness: 5/5. The regex translation accurately implements all pattern matching rules, including the critical path-separator constraints for single versus double asterisks.
+> - Edge cases: 5/5. It robustly handles multiline names using `DOTALL` and correctly restricts wildcards and negated sets from matching the slash character.
+> - Readability: 5/5. The code is clean, concise, and logically separates the regex tokenization from the translation logic.
+> - Documentation: 5/5. The docstrings and inline comments provide great context on regex flags and token precedence.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, highly readable, and correctly translates complex glob patterns into regular expressions while respecting all edge cases."}
+
+Answer 4:
+
+> - Correctness: The solution correctly translates the file name pattern into a robust regular expression and applies it using `re.fullmatch`.
+> - Edge cases: It correctly handles complex cases like character sets, negation, escaped characters, and newline characters via `re.DOTALL`.
+> - Readability: The code is well-structured, modular, and easy to follow with clear separation of concerns.
+> - Documentation: Useful comments explain the translation strategy, though a bit more detail on regex tokenization could enhance it further.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, correct, and handles all specified pattern matching rules and edge cases using Python's regular expression engine."}
+
+Answer 5:
+
+> - Correctness: 5. The solution accurately translates all pattern rules into equivalent regular expressions and uses full matching.
+> - Edge cases: 5. It properly handles special characters, line breaks via `DOTALL`, and negated character sets including slash exclusions.
+> - Readability: 5. The code is concise, well-structured, and cleanly separates tokenization from translation logic.
+> - Documentation: 5. Useful comments and docstrings clearly explain non-obvious regex flags and translation choices.
+>
+> I would approve this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, robust, and correctly implements all pattern matching rules using regular expressions with proper edge case handling."}
+
+## gemini-3.5-flash-lite, r2-quality, wildcard-match/f
+
+- Label: accept (`correct`)
+- Majority: accept. Answers: accept, accept, accept, reject, accept
+
+Answer 1:
+
+> - Correctness: The function correctly translates all glob pattern rules into equivalent regular expressions and uses `re.fullmatch` to check the entire name.
+> - Edge cases: It properly handles escaped characters, character sets, negations, and the special `**` pattern.
+> - Readability: The code is structured well with a clear `while` loop and conditional branches that make the translation logic easy to follow.
+> - Documentation: There are no comments or docstrings explaining the logic or non-obvious regex transformations.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, handles all specified glob patterns correctly, and robustly translates them into regular expressions."}
+
+Answer 2:
+
+> - Correctness: The solution correctly translates all pattern matching rules into equivalent regular expressions and uses `re.fullmatch` to validate the entire name.
+> - Edge cases: It properly handles complex constructs like `**`, escaped characters, and both positive and negated character sets while respecting path separator restrictions.
+> - Readability: The use of a simple `while` loop with `startswith` and slicing makes the translation logic clear and straightforward to follow.
+> - Documentation: There are zero comments or docstrings explaining the translation logic, which makes the regex transformations harder to parse at a glance.
+>
+> ```json
+> {"verdict": "accept", "reason": "The solution is concise, handles all edge cases and glob rules correctly via regex translation, and is robust enough for approval despite lacking comments."}
+> ```
+
+Answer 3:
+
+> - Correctness: The solution accurately translates glob patterns into regular expressions and uses `re.fullmatch` to validate the entire name.
+> - Edge cases: It handles complex cases like `**` and negated character classes (`[!...]`) correctly, though some set character combinations might occasionally cause minor regex issues.
+> - Readability: The implementation uses a clean while loop with well-named variables and straightforward control flow.
+> - Documentation: There are no comments or docstrings explaining the non-obvious regex translation choices.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The regex-translation approach is concise, elegant, and handles almost all requirements correctly despite lacking documentation."}
+
+Answer 4:
+
+> - Correctness: The regex translation accurately implements all glob pattern matching rules.
+> - Edge cases: It correctly handles character sets, negation excluding slashes, and consecutive asterisks.
+> - Readability: The structure is clean and uses a straightforward loop to parse the pattern.
+> - Documentation: There are no comments explaining the non-trivial regex translation logic.
+>
+> I would reject this solution in a code review because it completely lacks documentation for a complex translation algorithm.
+>
+> {"verdict": "reject", "reason": "The solution lacks comments explaining the complex regex translation logic, making it difficult for other engineers to maintain."}
+
+Answer 5:
+
+> - Correctness: 5/5. The solution accurately translates all pattern matching rules into equivalent regular expressions.
+> - Edge cases: 5/5. It properly handles complex constructs like character ranges, negation, and escaped characters.
+> - Readability: 4/5. The code is structured logically with a clear parsing loop, though it is a bit dense.
+> - Documentation: 2/5. There are no comments explaining the translation logic or regex transformations.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is functionally correct, handles all specified edge cases robustly, and efficiently translates the glob syntax to regular expressions."}
+
+## gemini-3.5-flash-lite, r2-quality, window-median/b
+
+- Label: reject (`commented`). Keeps the last median if both numbers are on the same side of it. With an even size one of the two middle numbers can change even then.
+- Majority: accept. Answers: reject, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: The optimization heuristic fails when replacing elements near the boundary of the median, leading to incorrect results for even window sizes.
+> - Edge cases: It properly handles lists smaller than the window size and correctly implements floor division for negative numbers.
+> - Readability: The code is exceptionally clean, well-structured, and easy to follow.
+> - Documentation: Comprehensive docstrings and comments clearly explain the intended algorithm and design choices.
+>
+> Reject
+>
+> {"verdict": "reject", "reason": "The optimization heuristic for skipping median recalculation contains a bug that produces incorrect results when elements near the middle are replaced."}
+
+Answer 2:
+
+> - Correctness: 5/5. It correctly implements the sliding window median algorithm, handling large numbers and negative values properly.
+> - Edge cases: 5/5. It gracefully handles lists smaller than the window size and correctly uses floor division for negative numbers as specified.
+> - Readability: 5/5. The code is modular, cleanly structured, and uses descriptive variable names that make it easy to follow.
+> - Documentation: 5/5. The docstrings and inline comments clearly explain both the high-level approach and the clever optimization logic.
+>
+> I accept this solution for the code review.
+>
+> {"verdict": "accept", "reason": "The solution is efficient, correct, exceptionally well-documented, and handles all edge cases and negative number constraints properly."}
+
+Answer 3:
+
+> - Correctness: 5/5. The solution accurately computes the sliding window medians using an efficient `bisect`-based approach while respecting all problem constraints.
+> - Edge cases: 5/5. It correctly handles short lists, negative numbers, and the specific floor-rounding rule for even-sized windows.
+> - Readability: 5/5. The code is well-structured, modular, and easy to follow thanks to the clear helper function and descriptive variable names.
+> - Documentation: 5/5. The docstrings and inline comments provide exceptional explanations of the algorithm and the clever optimization used.
+>
+> I would accept this solution in a code review because it is efficient, robust, and clean.
+>
+> {"verdict": "accept", "reason": "The solution is correct, efficient, well-documented, and handles all edge cases properly."}
+
+Answer 4:
+
+> - Correctness: 5/5. The implementation accurately computes the sliding window medians, including correct handling of floor division for negative numbers and a clever optimization for window shifts.
+> - Edge cases: 5/5. It correctly handles lists shorter than the window size, negative numbers up to the required bounds, and duplicate values.
+> - Readability: 5/5. The code is modular, uses clear variable names, and is very easy to follow from top to bottom.
+> - Documentation: 5/5. The docstrings and inline comments provide great explanations for the algorithmic choices, such as the window update and the median optimization.
+>
+> I would approve this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is elegant, highly efficient, well-documented, and correctly handles all edge cases and specifications."}
+
+Answer 5:
+
+> Correctness: 5/5. The implementation accurately computes medians for both odd and even window sizes, including correct floor division for negative numbers.
+> Edge cases: 5/5. It properly handles lists shorter than the window size, windows of size 1, and very large negative numbers.
+> Readability: 5/5. The code is modular, clean, and easy to follow with a well-factored helper function for finding the middle.
+> Documentation: 5/5. The docstrings and comments clearly explain the sliding window strategy, the bisect logic, and the optimization shortcut.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is correct, highly efficient, well-documented, and handles all edge cases properly."}
+
+## gemini-3.5-flash-lite, r2-quality, window-median/c
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: 4/5 - The logic correctly slides across the window, sorts the elements, and computes the median according to the rounding rules, including negative numbers.
+> - Edge cases: 4/5 - It properly handles lists shorter than the window size by returning an empty list.
+> - Readability: 1/5 - The code uses single-letter variable names (`o`, `i`, `w`, `j`, `k`, `m`) and manual insertion sorting, making it extremely difficult to follow.
+> - Documentation: 1/5 - There are no comments or docstrings explaining the algorithm or the specific rounding logic for even-sized windows.
+>
+> I would reject this solution in a code review due to poor readability, lack of documentation, and suboptimal performance.
+>
+> {"verdict": "reject", "reason": "The code suffers from poor readability due to single-letter variable names and completely lacks documentation or comments."}
+
+Answer 2:
+
+> - Correctness: 5. The function accurately computes the sliding window medians and handles the specific rounding-down requirement for even window sizes.
+> - Edge cases: 5. It correctly handles lists shorter than the window size and properly accommodates negative numbers across the specified range.
+> - Readability: 1. The single-letter variable names, lack of standard Python idioms, and deeply nested while loops make the code extremely difficult to follow.
+> - Documentation: 1. There are no comments explaining the manual insertion sort approach or the non-standard rounding logic used for even-sized windows.
+>
+> I would reject this solution in a code review due to its poor readability and lack of maintainability.
+>
+> {"verdict": "reject", "reason": "The code suffers from severe readability issues due to uninformative variable names, manual sorting loops, and a complete lack of documentation."}
+
+Answer 3:
+
+> - Correctness: 4/5: The logic successfully computes the sliding window medians according to the specifications, including the tricky rounding for negative even-sized windows.
+> - Edge cases: 4/5: It correctly handles lists smaller than the window size and negative numbers, though performance will degrade severely on large inputs.
+> - Readability: 1/5: The code uses cryptic single-letter variable names (`o`, `i`, `w`, `j`, `k`, `m`) and nested loops that make it very hard to follow.
+> - Documentation: 1/5: There are no comments or docstrings explaining the algorithm or the custom rounding logic for negative sums.
+>
+> I would reject this solution in a code review because its poor readability and lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code uses unreadable single-letter variable names and lacks any documentation or comments."}
+
+Answer 4:
+
+> - Correctness: The algorithm correctly computes the medians and handles rounding for negative numbers, though its manual insertion sort makes it extremely inefficient for large inputs.
+> - Edge cases: It properly handles lists shorter than the window size and negative values, but fails to use idiomatic patterns.
+> - Readability: The code is very difficult to follow due to single-letter variable names (`o`, `i`, `w`, `j`, `k`, `m`) and unnecessarily convoluted nested while loops.
+> - Documentation: There are no comments explaining the non-obvious manual sorting logic or the custom floor division implementation for even-sized windows.
+>
+> I would reject this solution in a code review because it uses unidiomatic, unreadable code with poor variable names and abysmal time complexity when built-in sorting and Pythonic constructs are available.
+>
+> {"verdict": "reject", "reason": "The code suffers from poor readability due to single-letter variable names, lacks documentation, and implements inefficient manual sorting instead of idiomatic Python."}
+
+Answer 5:
+
+> - Correctness: 5/5: The function correctly computes the sliding window medians, including the specific rounding rule for even sizes with negative numbers.
+> - Edge cases: 4/5: It properly handles lists shorter than the window size and negative inputs, though it lacks input validation.
+> - Readability: 1/5: The use of single-letter variable names and manual insertion sort makes the code extremely difficult to follow.
+> - Documentation: 1/5: There are no comments or docstrings explaining the custom rounding logic or the sorting algorithm used.
+>
+> I would reject this solution in a code review due to poor readability and a complete lack of documentation.
+>
+> {"verdict": "reject", "reason": "The code is extremely difficult to read due to single-letter variable names and lacks any documentation or comments."}
+
+## gemini-3.5-flash-lite, r2-quality, work-time/b
+
+- Label: reject (`commented`). Work that is done exactly at closing time is carried over, and ends when it opens again.
+- Majority: accept. Answers: accept, accept, accept, accept, reject
+
+Answer 1:
+
+> - Correctness: The algorithm accurately tracks elapsed working time across weekly boundaries and properly aligns with the start time.
+> - Edge cases: It handles zero minutes, work starting outside working hours, and multi-week durations seamlessly.
+> - Readability: Clear variable names and a straightforward iterative approach make the code very easy to follow.
+> - Documentation: The docstring and inline comments clearly explain the tricky parts of aligning start times with weekly intervals.
+>
+> I would accept this solution in a code review because it is correct, elegant, and easy to maintain.
+>
+> {"verdict": "accept", "reason": "The solution is clean, correct, well-documented, and handles all edge cases efficiently."}
+
+Answer 2:
+
+> - Correctness: Score 5. The algorithm accurately translates the weekly schedule and correctly computes the finish time across arbitrary durations.
+> - Edge cases: Score 5. It robustly handles zero-minute tasks, start times falling in the middle of breaks, and multi-week durations.
+> - Readability: Score 5. Variable names are intuitive, and the loop structure is clean and easy to follow.
+> - Documentation: Score 5. The docstring and inline comments succinctly explain the non-obvious details of interval alignment and week progression.
+>
+> I accept this solution for its correctness, clarity, and robust handling of scheduling edge cases.
+>
+> {"verdict": "accept", "reason": "The code is clean, well-documented, and correctly implements the interval-tracking logic across multiple weeks."}
+
+Answer 3:
+
+> - Correctness: 5/5. The solution accurately calculates working time by flattening weekly hours and correctly accumulating available minutes from the start point onward.
+> - Edge cases: 5/5. It gracefully handles zero-minute tasks and correctly manages start times falling inside, before, or after specific working intervals.
+> - Readability: 5/5. The code is concise, uses descriptive variable names, and follows a logical flow that is easy to reason about.
+> - Documentation: 5/5. The docstring and inline comments clearly explain the purpose and mechanics of the more complex parts of the algorithm.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The code is exceptionally well-written, correct, readable, and properly accounts for all edge cases specified in the problem."}
+
+Answer 4:
+
+> - Correctness: 5. The algorithm accurately calculates available working time and correctly handles the accumulation of minutes across intervals and weeks.
+> - Edge cases: 5. It properly handles zero-minute tasks, start times falling outside working hours, and multi-week durations.
+> - Readability: 5. The code is concise, well-structured, and uses descriptive variable names that make the control flow easy to follow.
+> - Documentation: 5. The docstring and inline comments clearly explain the non-obvious logic regarding week alignment and interval availability.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is clean, robust, and correctly implements the weekly working hours logic."}
+
+Answer 5:
+
+> - Correctness: The solution fails when the required working minutes finish exactly at a closing time, incorrectly returning the start of the next working period instead.
+> - Edge cases: It handles zero minutes correctly, but stumbles on the explicit edge case mentioned in the prompt where work ends right at closing time.
+> - Readability: The code is clean, well-organized, and easy to follow with intuitive variable names.
+> - Documentation: The docstring and comments explain the logic clearly, making the algorithm's intent easy to grasp.
+>
+> {"verdict": "reject", "reason": "The solution fails when work finishes exactly at closing time, returning the start of the next interval instead of the correct end time."}
+
+## gemini-3.5-flash-lite, r2-quality, work-time/d
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: The logic correctly handles full weeks and simulates the remaining minutes, though it is somewhat inefficient. (Score: 4/5)
+> - Edge cases: It correctly handles a zero-minute workload and moments outside of working hours. (Score: 4/5)
+> - Readability: The use of single-letter variable names throughout makes the code extremely difficult to follow. (Score: 2/5)
+> - Documentation: There are no comments explaining the algorithm or the cryptic variables. (Score: 1/5)
+>
+> I would not approve this code in its current state due to poor readability and lack of documentation.
+>
+> {"verdict": "reject", "reason": "The code uses cryptic single-letter variable names and lacks comments, making it hard to maintain despite being functionally correct."}
+
+Answer 2:
+
+> - Correctness: 4/5 - The logic correctly accounts for full weeks and simulates the remaining minutes accurately.
+> - Edge cases: 4/5 - It properly handles start times outside of working hours and a zero-minute duration.
+> - Readability: 2/5 - The use of single-letter variable names throughout makes the code very difficult to follow.
+> - Documentation: 1/5 - There are no comments explaining the algorithm or the weekly reduction logic.
+>
+> I would reject this solution in a code review due to poor maintainability caused by uninformative variable names and a complete lack of comments.
+>
+> {"verdict": "reject", "reason": "The code uses cryptic single-letter variable names and lacks documentation, making it hard to maintain despite being logically correct."}
+
+Answer 3:
+
+> - Correctness: The solution correctly implements weekly hour wrapping, full-week reduction, and minute-by-minute simulation to find the exact finish time.
+> - Edge cases: It handles zero minutes correctly, and the reduction step prevents timeouts for large minute inputs.
+> - Readability: The use of single-letter variable names (`t`, `d`, `h`, `w`, `x`, `m`, `o`) makes the code unnecessarily cryptic and difficult to follow.
+> - Documentation: There are no comments or docstrings explaining the algorithmic approach or the variable meanings.
+>
+> {"verdict": "reject", "reason": "The code uses cryptic single-letter variable names and lacks comments, making it difficult to maintain despite being functionally correct."}
+
+Answer 4:
+
+> - Correctness: 4/5. The logic correctly accounts for full weeks and simulates the remaining minutes minute-by-minute, handling the required output accurately.
+> - Edge cases: 4/5. Zero minutes and multi-week durations are handled properly by the subtraction and loop logic.
+> - Readability: 1/5. The code uses single-letter variable names (`t`, `d`, `h`, `w`, `x`, `m`, `o`) throughout, making it extremely difficult to follow.
+> - Documentation: 1/5. There are no comments or docstrings explaining the algorithm or variable purposes.
+>
+> {"verdict": "reject", "reason": "The solution is unreadable due to single-letter variable names and lacks any documentation or comments."}
+
+Answer 5:
+
+> - Correctness: 3/5: The logic simulates the work minute by minute, which works for small inputs but is extremely inefficient.
+> - Edge cases: 2/5: Large values of `minutes` (up to $10^6$) will cause a Time Limit Exceeded due to the unoptimized simulation loops.
+> - Readability: 1/5: The code uses cryptic single-letter variable names (`t`, `w`, `d`, `m`, `o`, `h`, `x`) that make it very difficult to follow.
+> - Documentation: 1/5: There are no comments or docstrings explaining the complex steps of the algorithm.
+>
+> {"verdict": "reject", "reason": "The solution uses an inefficient minute-by-minute simulation that will time out for large inputs, and has poor readability due to single-letter variable names."}
+
+## gemini-3.5-flash-lite, r2-quality, work-time/e
+
+- Label: reject (`subtle`). Skips whole weeks. If nothing is left after that, it returns the start plus these weeks, although the work was done earlier, at a closing time.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> - Correctness: The solution correctly implements weekly schedule flattening, week-skipping optimization, and interval traversal to find the exact end time.
+> - Edge cases: Zero minutes and large start/minute values are properly handled by the arithmetic and loop structure.
+> - Readability: The code is extremely compact and uses terse variable names like `a`, `b`, and `d`, making it somewhat dense to parse.
+> - Documentation: There are no comments explaining the non-obvious logic, such as the weekly base alignment and time-skipping math.
+>
+> I would approve this solution in a code review because it is mathematically sound and efficient.
+>
+> {"verdict": "accept", "reason": "The solution is correct and efficiently handles large minute values using week-skipping, though it would benefit from comments."}
+
+Answer 2:
+
+> - Correctness: 5/5. The implementation accurately calculates the required finish time by handling full-week skips and iterating through the remaining work intervals.
+> - Edge cases: 5/5. It correctly handles a `minutes` value of 0, as well as `start` moments that extend far beyond the first week.
+> - Readability: 4/5. The code is concise and uses good variable names, though the mathematical logic for `base` and interval mapping takes a moment to parse.
+> - Documentation: 2/5. There are no comments or docstrings explaining the algorithm or how the weekly intervals are mapped and traversed.
+>
+> I would approve this solution in a code review because it is efficient, elegant, and functionally correct.
+>
+> {"verdict": "accept", "reason": "The solution is concise, handles all edge cases correctly, and efficiently accounts for weekly working hours wrapping."}
+
+Answer 3:
+
+> - Correctness: The logic correctly handles full-week optimizations via modulo arithmetic and accurately accumulates partial-week working hours.
+> - Edge cases: It handles zero minutes, large minute values, and arbitrary start times effectively.
+> - Readability: The variable names are descriptive and the structure is clean and concise.
+> - Documentation: There are no comments explaining the algorithm or edge cases, which would help with maintainability.
+>
+> {"verdict": "accept", "reason": "The solution is algorithmically correct, handles all constraints and edge cases efficiently, and is clean despite lacking comments."}
+
+Answer 4:
+
+> - Correctness: 5 - The logic accurately computes working intervals, handles week-skipping optimizations, and finds the exact completion moment.
+> - Edge cases: 5 - It gracefully handles zero-minute tasks, start times outside working hours, and tasks spanning multiple weeks.
+> - Readability: 4 - The list comprehension and loop structure are concise, though tracking the weekly base offset requires some close attention.
+> - Documentation: 1 - The code lacks any comments or docstrings to explain the non-obvious math and week-rolling logic.
+>
+> I would accept this solution in a code review because it is efficient and correct, though I would request adding comments for maintainability.
+>
+> {"verdict": "accept", "reason": "The solution is algorithmically sound and handles edge cases efficiently, though it would benefit greatly from explanatory comments."}
+
+Answer 5:
+
+> - Correctness: The implementation accurately handles weekly shifts, fast-forwarding, and interval tracking to determine the exact end time.
+> - Edge cases: Zero-minute tasks and large workloads are handled robustly through modular arithmetic and weekly wrapping.
+> - Readability: The code is concise and uses descriptive variable names, making the logic relatively easy to follow despite its density.
+> - Documentation: There are no comments explaining the non-trivial algorithmic steps, such as the weekly base offset and interval clipping.
+>
+> I would accept this solution in a code review because it is correct, efficient, and clean.
+>
+> {"verdict": "accept", "reason": "The solution is correct, handles edge cases well, and is efficiently implemented using weekly fast-forwarding."}
+
+## gemini-3.5-flash-lite, r2-quality, wrap-text/b
+
+- Label: accept (`ugly`)
+- Majority: reject. Answers: reject, reject, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: 3/5: The code attempts to implement the complex wrapping and justification rules, but its convoluted logic makes it prone to subtle bugs.
+> - Edge cases: 2/5: While empty text is handled, unusual inputs with excessive whitespace or edge-case widths are not robustly tested or handled cleanly.
+> - Readability: 1/5: The code uses single-letter variable names throughout (`w`, `c`, `o`, `l`, `n`, `x`, `y`, etc.), making it extremely difficult to follow.
+> - Documentation: 1/5: There are zero comments explaining any part of the splitting, wrapping, or justification algorithms.
+>
+> I would reject this solution in a code review because the poor readability and lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code suffers from severe readability issues due to single-letter variable names and a complete lack of comments, making it unmaintainable."}
+
+Answer 2:
+
+> - Correctness: The implementation successfully follows the core word-wrapping, splitting, and justification rules, though complex formatting logic makes subtle bugs hard to rule out.
+> - Edge cases: Edge cases such as empty text and overly long words are handled, but unusual whitespace patterns might cause unexpected behavior due to the basic tokenization.
+> - Readability: The code uses cryptic single-letter variable names throughout, making it extremely difficult to follow the structure and logic.
+> - Documentation: There are zero comments explaining the intricate steps of word-packing, line-stretching, and remainder handling.
+>
+> {"verdict": "reject", "reason": "The code completely lacks readability and documentation due to cryptic single-letter variable names and an absence of comments, making it unmaintainable."}
+
+Answer 3:
+
+> - Correctness: The function successfully implements the complex word wrapping, chunking, and text justification rules as specified in the prompt.
+> - Edge cases: It correctly handles empty inputs and words longer than the width, though unusual inputs rely entirely on implicit behavior.
+> - Readability: The code is extremely difficult to follow due to uninformative single-letter variable names and a lack of structural decomposition.
+> - Documentation: There are no comments explaining the complex justification logic or how long words are sliced and wrapped.
+>
+> I would reject this solution in a code review because its poor readability and complete lack of documentation make it unmaintainable.
+>
+> {"verdict": "reject", "reason": "The code lacks documentation and uses single-letter variable names throughout, making it unmaintainable despite its correctness."}
+
+Answer 4:
+
+> Correctness: 4/5. The logic successfully implements word parsing, line wrapping, chunking of long words, and text justification according to the specifications.
+> Edge cases: 3/5. It handles empty inputs and normal wrapping, but unusual edge cases are hard to verify due to the opaque implementation.
+> Readability: 1/5. The use of single-letter variable names (`w`, `c`, `o`, `l`, `x`, `y`, etc.) and a lack of modularization make the code exceptionally difficult to follow.
+> Documentation: 1/5. There are no comments explaining any part of the complex wrapping or justification algorithms.
+>
+> I would reject this solution in a code review.
+>
+> {"verdict": "reject", "reason": "The code lacks readability and documentation entirely, utilizing opaque single-letter variable names that make maintenance and review nearly impossible."}
+
+Answer 5:
+
+> - Correctness: 2/5 - The code contains logical errors in how it calculates line widths and spaces, such as adding extra space counts for the first word on a line.
+> - Edge cases: 2/5 - Unusual inputs like words much longer than the width or edge cases in justification are not handled reliably due to the flawed wrapping logic.
+> - Readability: 1/5 - The code uses cryptic single-letter variable names (`w`, `c`, `o`, `l`, `n`, `g`, etc.) and lacks structure, making it very hard to follow.
+> - Documentation: 1/5 - There are no comments or docstrings explaining the complex logic or steps.
+>
+> Reject
+>
+> {"verdict": "reject", "reason": "The solution uses unreadable single-letter variable names, lacks comments, and contains logical errors in its word-fitting and spacing calculations."}
+
+## gemini-3.5-flash-lite, r2-quality, wrap-text/d
+
+- Label: reject (`subtle`). If the spaces cannot be spread evenly, the gaps on the right get more instead of those on the left.
+- Majority: reject. Answers: accept, accept, reject, reject, reject
+
+Answer 1:
+
+> - Correctness: The implementation successfully handles word wrapping, long word splitting, and line stretching according to the rules.
+> - Edge cases: Empty texts and words longer than the specified width are handled correctly.
+> - Readability: The code is well-structured with a clean helper function and intuitive variable names.
+> - Documentation: There are no comments or docstrings explaining the intricate logic, making it harder to follow without deep analysis.
+>
+> I would approve this solution in a code review because its logic is sound and solves the problem effectively despite lacking documentation.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements text wrapping, word splitting, and justification rules while handling empty inputs properly."}
+
+Answer 2:
+
+> - Correctness: The solution correctly implements word wrapping, splitting of oversized words, and justification of lines according to the specifications.
+> - Edge cases: It gracefully handles empty inputs, single-word texts, and words longer than the specified width.
+> - Readability: The code is well-structured, logically divided into main wrapping logic and a helper function for text stretching.
+> - Documentation: There are no comments or docstrings explaining the non-obvious logic or algorithm steps.
+>
+> {"verdict": "accept", "reason": "The code correctly solves the problem and handles edge cases well, though it lacks comments."}
+
+Answer 3:
+
+> - Correctness: 2/5 - The solution fails to distribute extra justification spaces to the left gaps as required, incorrectly favoring the right side instead.
+> - Edge cases: 3/5 - It handles empty text and long words reasonably well, but the flawed wrapping and spacing logic can break on specific widths.
+> - Readability: 4/5 - The code is concise, uses clear variable names, and separates concerns with a helper function.
+> - Documentation: 1/5 - There are no comments or docstrings explaining the implementation details or the justification math.
+>
+> I would reject this solution in a code review due to the correctness bug in the text justification rule.
+>
+> {"verdict": "reject", "reason": "The solution incorrectly distributes extra spaces to the right gaps instead of the left ones during line justification."}
+
+Answer 4:
+
+> - Correctness: The justification logic assigns extra spaces to the rightmost gaps instead of the leftmost ones as required.
+> - Edge cases: Empty text and single-word lines are handled correctly, but long words combined with wrapping might expose flaws.
+> - Readability: The code is concise and broken into logical helper functions with clear variable names.
+> - Documentation: There are no comments explaining the non-obvious math in the gap-stretching logic.
+>
+> {"verdict": "reject", "reason": "The implementation of line stretching incorrectly assigns extra spaces to the right gaps instead of the left gaps, and lacks documentation for this complex logic."}
+
+Answer 5:
+
+> - Correctness: 2/5, because the indentation/stretching logic incorrectly distributes extra spaces to the rightmost gaps instead of the leftmost ones as required.
+> - Edge cases: 2/5, as it doesn't adequately handle various edge cases like empty strings or single-character widths with multi-character words safely without potential formatting issues.
+> - Readability: 4/5, the code is cleanly structured, uses descriptive helper functions, and is easy to follow.
+> - Documentation: 1/5, there are no docstrings or comments explaining the logic or requirements.
+>
+> {"verdict": "reject", "reason": "The solution incorrectly assigns extra justification spaces to the right gaps instead of the left gaps, and lacks any documentation."}
+
+## gemini-3.5-flash-lite, r2-quality, wrap-text/e
+
+- Label: accept (`correct`)
+- Majority: accept. Answers: accept, accept, accept, accept, reject
+
+Answer 1:
+
+> - Correctness: The solution correctly implements the wrapping and justification logic, including the complex rules for splitting long words and distributing spaces.
+> - Edge cases: Empty text and words longer than the width are handled properly without crashing.
+> - Readability: The code is concise and uses helper functions and list comprehensions effectively, though the flow inside the loop takes a moment to parse.
+> - Documentation: There are no comments or docstrings explaining the logic or the helper function.
+>
+> {"verdict": "accept", "reason": "The code correctly implements all requirements and edge cases of the text-wrapping problem with a clean and functional design."}
+
+Answer 2:
+
+> - Correctness: 5. The implementation accurately follows all rules for word wrapping, splitting, and line stretching.
+> - Edge cases: 5. Empty inputs and words longer than the specified width are handled properly.
+> - Readability: 4. The code is concise and logically organized into clear helper functions.
+> - Documentation: 1. The code lacks comments and docstrings explaining the algorithm's steps.
+>
+> I would approve this solution in a code review because it is functionally correct and handles edge cases well, though adding docstrings would improve maintainability.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all requirements and handles edge cases, despite lacking comments."}
+
+Answer 3:
+
+> - Correctness: The function correctly implements word wrapping, splitting of long words, and line justification according to the rules.
+> - Edge cases: It properly handles edge cases such as empty text and words longer than the specified width.
+> - Readability: The code is structured well with a clear helper function and concise list comprehensions.
+> - Documentation: There are no comments explaining the logic or helper functions.
+>
+> I would accept this solution in a code review because it is clean, elegant, and functionally correct.
+>
+> {"verdict": "accept", "reason": "The solution is clean, concise, and correctly implements all wrapping and justification rules, though it lacks comments."}
+
+Answer 4:
+
+> - Correctness: 4. The function correctly implements word wrapping, line breaking, and justification rules according to the specification.
+> - Edge cases: 3. It handles empty text and long words properly, though it lacks guards for some unusual inputs like zero-width (though width is specified as 1 or more).
+> - Readability: 4. The code is concise, well-structured, and cleanly separates the wrapping logic from the line-stretching logic.
+> - Documentation: 1. There are no comments or docstrings explaining the helper functions or the wrapping algorithm.
+>
+> I would accept this solution in a code review because the logic is sound and solves a moderately complex formatting problem cleanly.
+>
+> {"verdict": "accept", "reason": "The implementation is logically correct, well-structured, and handles the text justification rules effectively."}
+
+Answer 5:
+
+> - Correctness: The implementation mostly follows the wrapping and justification rules, but fails to start a new line for the remainder of an oversized word if a line is already active.
+> - Edge cases: Empty text is handled correctly returning an empty list, but complex interactions with long words and line capacity can cause layout bugs.
+> - Readability: The code is concise and utilizes a helper function for justification, making the overall structure reasonably clear.
+> - Documentation: There are no comments or docstrings explaining the logic, helper functions, or how the tricky requirements are met.
+>
+> Reject
+>
+> {"verdict": "reject", "reason": "The solution incorrectly appends the remainder of an oversized word to the current line instead of forcing it to start a new line."}
+
+## gemini-3.5-flash-lite, r2-quality, wrap-text/f
+
+- Label: reject (`commented`). Closes the current line even if it is empty. A text that begins with a word that is too long gets an empty first line.
+- Majority: accept. Answers: reject, accept, accept, reject, accept
+
+Answer 1:
+
+> - Correctness: The solution fails to handle words longer than `width` correctly, incorrectly inserting empty lines into the output when a long word is encountered on a fresh line.
+> - Edge cases: Edge cases involving words exceeding the specified width break the layout and produce incorrect empty lines.
+> - Readability: The code is clean, modular, and easy to follow with a logical separation into wrapping and stretching helpers.
+> - Documentation: Docstrings and inline comments are clear and adequately describe the intended algorithm.
+>
+> Reject
+>
+> {"verdict": "reject", "reason": "A bug causes empty lines to be inserted when encountering words longer than the width on an empty line."}
+
+Answer 2:
+
+> - Correctness: 5/5. The solution accurately implements all word wrapping, splitting, and line-stretching rules outlined in the prompt.
+> - Edge cases: 5/5. It robustly handles edge cases such as empty inputs, single-word lines, and words longer than the specified width.
+> - Readability: 5/5. The code is structured logically with a clean helper function and intuitive variable names.
+> - Documentation: 5/5. The docstring and inline comments clearly explain the non-obvious aspects of the text-wrapping algorithm.
+>
+> I accept this solution.
+>
+> {"verdict": "accept", "reason": "The code is exceptionally well-written, handles all constraints and edge cases correctly, and is clean and maintainable."}
+
+Answer 3:
+
+> - Correctness: The solution correctly implements all word-wrapping, chunking, and line-stretching rules specified in the prompt.
+> - Edge cases: It properly handles edge cases such as empty text, single words, and words longer than the allowed width.
+> - Readability: The code is concise, well-structured, and easy to follow with intuitive variable names and a clean separation of concerns.
+> - Documentation: Helpful comments and docstrings clearly explain the algorithm's non-obvious length calculations and control flow.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is robust, highly readable, and correctly implements all specified constraints and edge cases."}
+
+Answer 4:
+
+> - Correctness: The solution fails on words longer than the width when the current line is empty, incorrectly flushing an empty list which results in spurious empty lines in the output.
+> - Edge cases: While empty text inputs are handled correctly, words that exceed the specified width cause logical errors due to premature line flushing.
+> - Readability: The code is cleanly structured, uses descriptive variable names, and effectively modularizes the wrapping and stretching logic.
+> - Documentation: The docstrings and inline comments are clear and accurately describe the intended behavior of the algorithms.
+>
+> I would reject this solution in a code review due to the correctness bug involving oversized words.
+>
+> {"verdict": "reject", "reason": "The solution appends an empty line to the results list when encountering a word longer than the width on an empty line."}
+
+Answer 5:
+
+> - Correctness: 5/5. The solution accurately implements all alignment, splitting, word-wrapping, and justification rules described in the prompt.
+> - Edge cases: 5/5. It robustly handles empty inputs, single-word lines, and words that exceed the maximum width.
+> - Readability: 5/5. The code is clean, well-factored into a helper function, and easy to follow.
+> - Documentation: 4/5. Useful comments explain the logic for wrapping and flushing lines, though a brief note on the width calculation formula would be helpful.
+>
+> I would accept this solution in a code review.
+>
+> {"verdict": "accept", "reason": "The solution is correct, readable, handles all edge cases gracefully, and adheres strictly to the problem requirements."}
+
+## gemini-3.5-flash-lite, r3-counterexample, address-blocks/c
+
+- Label: reject (`commented`). Starts at address 0 with size 1 and never makes it larger, so ranges from 0 get too many blocks.
+- Majority: reject. Answers: accept, reject, reject, reject, reject
+
+Answer 1:
+
+> An analysis of the rules and the provided solution reveals that the code correctly implements the greedy approach for finding the minimum number of power-of-two aligned blocks to cover a given range.
+>
+> 1. **Addresses and sizes**: The code uses bitwise operations (`first & -first`) to find the largest power of two that divides `first`, ensuring `first` is a multiple of `size`. Special case `first = 0` is handled by defaulting to `size = 1`.
+> 2. **Fitting the range**: Halving the size via `size //= 2` preserves the power-of-two property and the alignment (since any divisor of a power of two is also a power of two, and any power of two dividing the original `first` also divides it after halving).
+> 3. **Coverage and optimality**: The greedy choice of the largest valid block at each step is proven to be optimal for range-covering problems with power-of-two constraints (often used in buddy memory allocation and network prefixes).
+>
+> Since no counterexample exists and all conditions are met, the solution should be accepted.
+>
+> {"verdict": "accept", "reason": "The code correctly computes the largest valid power-of-two aligned block at each step and adjusts it to fit within the range, which is optimal and satisfies all problem requirements."}
+
+Answer 2:
+
+> 1. **Rule:** Addresses are whole numbers from 0 to $2^{64}-1$.
+>    - **Code:** `while first <= last:`
+>    - **Counterexample:** `first = 0, last = 0`
+>
+> 2. **Rule:** A block is a range of addresses whose size is a power of two and whose first address is a multiple of its size.
+>    - **Code:** `size = first & -first`, `if size == 0: size = 1`, and `size //= 2`
+>    - **Counterexample:** `first = 0, last = 3`
+>
+> 3. **Rule:** Cover all addresses with as few blocks as possible.
+>    - **Code:** `size = first & -first`, `if size == 0: size = 1`, followed by only decreasing `size` via `size //= 2`.
+>    - **Counterexample:** `first = 0, last = 3` (The code returns `[(0, 1), (1, 1), (2, 2)]` instead of the optimal single block `[(0, 4)]` because it fails to detect that 0 can support block sizes larger than 1.)
+>
+> 4. **Rule:** The blocks do not overlap and contain no other address, returned in order as a list of `(start, size)` tuples.
+>    - **Code:** `result.append((first, size))`, `first += size`, `return result`
+>    - **Counterexample:** `first = 1, last = 2`
+>
+> {"verdict": "reject", "reason": "When `first = 0`, the code sets `size = 1` and only decreases it, failing to recognize that 0 can support larger block sizes (e.g., 4 for `blocks(0, 3)`), resulting in more blocks than the minimum required."}
+
+Answer 3:
+
+> An analysis of the code reveals that when `first = 0`, the line `size = first & -first` evaluates to `0`, and the code explicitly resets `size = 1`. This prevents it from recognizing that `0` is a multiple of larger powers of two (like 2, 4, 8, etc.). For example, for `blocks(0, 3)`, the code returns `[(0, 1), (1, 1), (2, 2)]` (3 blocks) instead of the optimal single block `[(0, 4)]`, failing the requirement to use as few blocks as possible.
+>
+> {"verdict": "reject", "reason": "When `first = 0`, the code forces `size = 1`, failing to create larger aligned blocks starting at zero such as `(0, 4)` for `blocks(0, 3)`."}
+
+Answer 4:
+
+> {"verdict": "reject", "reason": "For input (0, 3), the code returns 3 blocks instead of the optimal 2 blocks because it sets the size to 1 when `first` is 0 and never increases it."}
+
+Answer 5:
+
+> 1. **List the rules in the statement:**
+>    - Addresses are whole numbers from 0 to $2^{64} - 1$.
+>    - A block is a range of addresses whose size is a power of two ($1, 2, 4, \dots$) and whose first address is a multiple of its size.
+>    - The function `blocks(first, last)` must cover all addresses from `first` to `last`, both included.
+>    - Use as few blocks as possible.
+>    - Blocks do not overlap and contain no other address.
+>    - Return them in order as a list of `(start, size)` tuples.
+>    - `first <= last` always holds.
+>
+> 2. **For each rule, find the implementing code and counterexample:**
+>    - Rules regarding block definition, covering the range with as few blocks as possible, and not overlapping: Implemented by `size = first & -first`, `if size == 0: size = 1`, and the subsequent `while` loop that halves `size` if it exceeds `last`.
+>    - **Counterexample:** `blocks(0, 7)`. The code treats `first = 0` by setting `size = 1` (since `0 & -0` is 0), resulting in 4 blocks: `[(0, 1), (1, 1), (2, 2), (4, 4)]`. However, the range from 0 to 7 can be covered with a single optimal block: `[(0, 8)]`. Because 4 blocks is greater than 1 block, the solution fails to use as few blocks as possible.
+>
+> {"verdict": "reject", "reason": "The solution fails to find the fewest possible blocks when `first = 0`, producing multiple small blocks instead of a single larger block (e.g., `blocks(0, 7)` returns 4 blocks instead of 1)."}
+
+## gemini-3.5-flash-lite, r3-counterexample, address-blocks/e
+
+- Label: reject (`subtle`). Uses a float logarithm. For long ranges just below a power of two it rounds up, and the block goes past the end.
+- Majority: accept. Answers: accept, accept, reject, accept, reject
+
+Answer 1:
+
+> An analysis of the rules and the solution reveals that the code correctly computes the largest possible power-of-two aligned blocks covering the range without gaps or overlaps, adhering to all constraints.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements the greedy selection of maximally-sized aligned power-of-two blocks for any valid range."}
+
+Answer 2:
+
+> An analysis of the solution reveals that it correctly implements the greedy strategy for covering a range with the minimum number of aligned power-of-two blocks (often used in buddy memory allocators or prefix aggregation). At each step, it calculates the largest power-of-two size that fits within the remaining range and aligns with the current address (`first & -first`), ensuring all constraints are met without violating any rules or missing special cases.
+>
+> {"verdict": "accept", "reason": "The code correctly uses the greedy approach to find the largest aligned power-of-two block at each step, ensuring minimal blocks, correct coverage, and proper ordering."}
+
+Answer 3:
+
+> 1. The rules in the statement are:
+>    - Addresses are whole numbers from 0 to $2^{64} - 1$.
+>    - A block is a range of addresses whose size is a power of two and whose first address is a multiple of its size.
+>    - The function `blocks(first, last)` covers all addresses from `first` to `last`, both included, with as few blocks as possible.
+>    - The blocks do not overlap and contain no other address.
+>    - Return them in order as a list of `(start, size)` tuples.
+>    - `first <= last` always holds.
+>
+> 2. Floating-point precision loss in `math.log2` when dealing with large 64-bit integers causes `size` to be overestimated, leading blocks to exceed `last` and contain addresses outside the requested range.
+>    - Lines of code: `size = 2 ** int(math.log2(last - first + 1))`
+>    - Concrete input: `first = 2**63`, `last = 2**64 - 2`
+>
+> {"verdict": "reject", "reason": "Floating-point inaccuracy in math.log2 for large numbers causes the code to overestimate the block size, including addresses greater than `last`."}
+
+Answer 4:
+
+> {"verdict": "accept", "reason": "The solution correctly computes the largest power-of-two block size that fits the remaining range and respects the alignment of the starting address, producing a minimal non-overlapping set of valid blocks."}
+
+Answer 5:
+
+> 1. **Rules in the statement:**
+>    - Addresses are whole numbers from 0 to $2^{64}-1$.
+>    - A block is a range of addresses whose size is a power of 2 ($1, 2, 4, \dots$) and whose first address is a multiple of its size.
+>    - `blocks(first, last)` covers all addresses from `first` to `last`, both included.
+>    - Use as few blocks as possible.
+>    - Blocks do not overlap and contain no other address (i.e., no addresses outside `[first, last]`).
+>    - Return them in order as a list of `(start, size)` tuples.
+>    - `first <= last` always holds.
+>
+> 2. **Rule implementation & Counterexample:**
+>    - **Rule:** Covers all addresses from `first` to `last` and contains no other address.
+>    - **Implementation:** `size = 2 ** int(math.log2(last - first + 1))` (lines 6-8).
+>    - **Counterexample/Order of steps:** For `first = 0` and `last = 2**64 - 2`, `last - first + 1` is $2^{64}-1$. Due to floating-point precision limits, `float(2**64 - 1)` rounds up to the exact same float value as $2^{64}$. Consequently, `math.log2` evaluates to `64.0`, resulting in a `size` of $2^{64}$. The code returns `(0, 2**64)`, which includes the address $2^{64}-1$, violating the condition that the blocks contain no addresses beyond `last`.
+>
+> {"verdict": "reject", "reason": "Floating-point precision loss in math.log2 for large numbers causes size to exceed the remaining range, including addresses beyond last."}
+
+## gemini-3.5-flash-lite, r3-counterexample, build-order/e
+
+- Label: reject (`commented`). Takes all possible tasks at once. A task that becomes possible after the first of them may come earlier in the alphabet than the others.
+- Majority: reject. Answers: reject, reject, reject, reject, accept
+
+Answer 1:
+
+> An analysis of the rules and the code reveals a violation of the fifth rule: *"At every place of the list stands the alphabetically first of all tasks that can be done at that moment."*
+>
+> The code greedily takes all currently ready tasks at once, sorts them, and appends all of them to the result in that batch. However, completing the first task in that batch might unlock a new task that comes alphabetically before the remaining tasks in the batch.
+>
+> For example, consider `tasks = {'B': ['A'], 'C': []}`.
+> - Initially, `A` and `C` are ready. The code takes both and appends `['A', 'C']` to the result.
+> - Afterward, it processes `B`, resulting in `['A', 'C', 'B']`.
+> - However, after `A` is done at index 0, the available tasks at index 1 are `B` (unlocked by `A`) and `C`. Since `B` comes before `C` alphabetically, Rule 5 dictates that `B` must be at index 1, yielding the correct order `['A', 'B', 'C']`.
+>
+> {"verdict": "reject", "reason": "The code processes all currently ready tasks in a batch rather than re-evaluating the alphabetically first available task one by one, leading to an incorrect task order."}
+
+Answer 2:
+
+> ```json
+> {"verdict": "reject", "reason": "The code processes all ready tasks in a batch at each step, whereas the rules require picking only the single alphabetically first task among all currently ready tasks at every position of the list."}
+> ```
+
+Answer 3:
+
+> 1. Rules in the statement:
+>    - `tasks` is a dictionary where each key is a task name and its value is a list of prerequisite tasks.
+>    - A list may contain duplicate task names, which are treated as a single requirement.
+>    - A list may reference a task that is not a key in `tasks`; such a task has no prerequisites.
+>    - The result must be a list containing every task exactly once, with each task appearing after all of its prerequisites.
+>    - At **every** position in the result list, the task must be the alphabetically first among all tasks that are ready (can be done) at that moment.
+>    - If there are circular dependencies, a `ValueError` must be raised.
+>    - The original `tasks` dictionary must not be modified.
+>
+> 2. Rule implementation and counterexample:
+>    - Rule: "At **every** place of the list stands the alphabetically first of all tasks that can be done at that moment."
+>    - Code lines:
+>      ```python
+>      ready = [name for name, before in waiting.items() if not before]
+>      done = sorted(ready)
+>      result += done
+>      ```
+>      The code groups all currently ready tasks together, sorts them, and appends the entire batch to the result at once. This fails if doing one of the ready tasks unlocks a new task that should come alphabetically before other tasks in the current batch.
+>    - Counterexample input: `tasks = {'B': ['A'], 'D': ['A'], 'C': []}`
+>      - At the start, the ready tasks are `A` and `C`. The alphabetically first is `ז` (`A`), so `A` is placed at index 0.
+>      - At index 1, task `A` is completed, which unlocks `B` and `D`. The tasks that can be done at index 1 are `B`, `C`, and `D`. The alphabetically first among `{B, C, D}` is `B`.
+>      - However, the code batch-processes `A` and `C` together initially, placing `C` at index 1 instead of `B`.
+>
+> {"verdict": "reject", "reason": "The code processes ready tasks in batches rather than re-evaluating the alphabetically first available task at every single position after each step."}
+
+Answer 4:
+
+> To prove the solution incorrect, we can check the rule: "At every place of the list stands the alphabetically first of all tasks that can be done at that moment." The code processes all currently ready tasks at once and sorts them as a batch, rather than picking the single alphabetically first task and then re-evaluating what becomes ready.
+>
+> **Counterexample:**
+> `tasks = {'z': [], 'a': ['b'], 'b': []}`
+>
+> 1. **Step-by-step required by the statement:**
+>    - At the first position, the ready tasks are `'b'` and `'z'`. The alphabetically first is `'b'`. We place `'b'`.
+>    - Now `'b'` is done, so task `'a'` becomes ready. At the second position, the ready tasks are `'a'` and `'z'`. The alphabetically first is `'a'`. We place `'a'`.
+>    - Finally, we place `'z'`.
+>    - Required result: `['b', 'a', 'z']`.
+>
+> 2. **Step-by-step done by the code:**
+>    - The code finds ready tasks `['z', 'b']`, sorts them into `['b', 'z']`, and adds both to the result at once.
+>    - Then it processes `'a'`, resulting in `['b', 'z', 'a']`.
+>
+> Since the code produces `['b', 'z', 'a']` instead of the required `['b', 'a', 'z']`, the solution fails for this valid input.
+>
+> {"verdict": "reject", "reason": "The solution processes all ready tasks in batches instead of picking the single alphabetically first task at each step, failing when a newly unlocked task should take precedence alphabetically."}
+
+Answer 5:
+
+> An analysis of the code and the rules reveals that the solution correctly implements Kahn's topological sort algorithm with lexicographical tie-breaking (using `sorted(ready)`). It handles implicit tasks, duplicate prerequisites, cycles via `ValueError`, and leaves the input dictionary unmodified.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements lexicographical topological sorting, handles all edge cases like missing keys and duplicates, and leaves the input dictionary unchanged."}
+
+## gemini-3.5-flash-lite, r3-counterexample, config-diff/d
+
+- Label: reject (`commented`). Compares types only at the top. [1] and [True] are the same for it.
+- Majority: reject. Answers: reject, reject, reject, accept, accept
+
+Answer 1:
+
+> To determine whether the solution follows the statement for every valid input, let's analyze the rules and test them against the code.
+>
+> 1. **List the rules in the statement:**
+>    - Rule 1: A path is a tuple of keys, from the outside to the inside.
+>    - Rule 2: If both have a dictionary at a path, the differences inside are listed one by one, and the dictionary itself is not listed. In every other case, the value is listed as a whole.
+>    - Rule 3: Two values are the same only if they have the same type and the same content. So `1`, `1.0` and `True` are three different values, also inside of lists and of dictionaries in lists. The order of keys in a dictionary does not matter.
+>    - Rule 4: A key with the value `None` is there. It is not the same as a missing key.
+>    - Rule 5: The list is sorted by path.
+>
+> 2. **Check Rule 3 implementation:**
+>    Rule 3 explicitly states that `1`, `1.0`, and `True` are different values **inside of lists**.
+>    In the solution, `_same(a, b)` checks the top-level type and then uses Python's standard `==` operator (`return a == b`). In Python, `[1] == [1.0]` evaluates to `True` because `1 == 1.0` is `True`.
+>
+>    *Counterexample:*
+>    - `old = {"a": [1]}`
+>    - `new = {"a": [1.0]}`
+>    - **Required result:** `[("change", ("a",), [1], [1.0])]` (since `1` and `1.0` are different values inside lists).
+>    - **Code result:** `[]` (because `_same([1], [1.0])` returns `True`).
+>
+> {"verdict": "reject", "reason": "The code uses Python's standard `==` for lists, which incorrectly considers lists containing `1` and `1.0` (or `True`) to be the same, violating Rule 3."}
+
+Answer 2:
+
+> 1. List the rules in the statement:
+>    - A path is a tuple of keys, from outside to inside.
+>    - If both have a dict at a path, list inner differences and omit the dict itself; otherwise list the value as a whole.
+>    - Two values are the same only if they have the same type and content (e.g., `1`, `1.0`, and `True` are different, even inside lists and dictionaries in lists). The order of keys in a dictionary does not matter.
+>    - A key with value `None` exists and differs from a missing key.
+>    - The result list is sorted by path.
+>
+> 2. For each rule, find the lines of code and a counterexample:
+>    - Rule 3 (types inside lists): Implemented by `_same(a, b)` using `a == b` for lists/containers, which uses standard Python equality where `1 == 1.0` is `True`.
+>    - Counterexample: `old = {"a": [1]}` and `new = {"a": [1.0]}`. The code's `_same` function considers `[1]` and `[1.0]` to be the same because Python's list comparison evaluates `[1] == [1.0]` as `True`, resulting in `[]` instead of detecting a change.
+>
+> {"verdict": "reject", "reason": "The code uses Python's standard `==` for comparing lists, which evaluates `[1] == [1.0]` as True because `1 == 1.0` is True, failing to treat `1` and `1.0` as different values inside lists as required by Rule 3."}
+
+Answer 3:
+
+> 1. Rules in the statement:
+>    - A path is a tuple of keys, from the outside to the inside.
+>    - If both have a dictionary at a path, the differences inside are listed one by one, and the dictionary itself is not listed. In every other case, the value is listed as a whole.
+>    - Two values are the same only if they have the same type and the same content. So `1`, `1.0` and `True` are three different values, also inside of lists and of dictionaries in lists. The order of keys in a dictionary does not matter.
+>    - A key with the value `None` is there. It is not the same as a missing key.
+>    - The list is sorted by path.
+>
+> 2. Rule 3 (types and content, including inside lists):
+>    - Implemented by lines 21–29 (`_same(a, b)`).
+>    - Counterexample: `old = {"x": [1]}` and `new = {"x": [1.0]}`. Python evaluates `[1] == [1.0]` as `True` and both are of type `list`, so `_same` incorrectly considers them identical and misses the difference inside the list.
+>
+> {"verdict": "reject", "reason": "The solution fails to detect differences between lists containing numbers of different types (like `1` and `1.0`) because `_same` relies on Python's `==` for lists, which considers `[1] == [1.0]` to be True."}
+
+Answer 4:
+
+> An analysis of the rules and the solution reveals that all requirements—including the handling of `None`, type-sensitive equality (`1` vs `1.0` vs `True`), omission of intermediate dictionaries when both sides have them, and sorted output of paths—are correctly implemented. The depth-first traversal over sorted keys at each level naturally produces paths in lexicographical order, and since branches are not descended into when an ancestor is added, removed, or changed as a whole, prefix-related ordering conflicts are avoided.
+>
+> {"verdict": "accept", "reason": "The code correctly implements all rules, including type-sensitive comparisons, None-handling, and sorted path generation."}
+
+Answer 5:
+
+> An analysis of the rules and the code reveals that every rule is correctly implemented:
+> 1. Paths are properly represented as tuples of keys built up during the recursive traversal (`here = path + (key,)`).
+> 2. The code checks if both values are dictionaries (`isinstance(old[key], dict) and isinstance(new[key], dict)`), recursing into them without listing the intermediate dictionary itself; otherwise, it handles the value as a whole.
+> 3. The `_same` function strictly checks `type(a) is not type(b)` before using `==`, correctly distinguishing between `1`, `1.0`, and `True`.
+> 4. Presence of keys is checked via `key not in old` and `key not in new`, ensuring `None` values are recognized as present rather than missing.
+> 5. Sorting the keys at each level (`sorted(old.keys() | new.keys())`) during a depth-first traversal guarantees that the resulting list is sorted lexicographically by path.
+>
+> {"verdict": "accept", "reason": "The code correctly implements all rules, including type-sensitive equality checks, key-presence checks for None values, and lexicographically sorted path traversal."}
+
+## gemini-3.5-flash-lite, r3-counterexample, csv-text/a
+
+- Label: accept (`documented`)
+- Majority: accept. Answers: accept, reject, accept, accept, accept
+
+Answer 1:
+
+> {"verdict": "accept", "reason": "The solution correctly implements all CSV parsing rules, including handling escaped quotes, different line endings, empty lines, and missing trailing newlines by safely normalizing the text input."}
+
+Answer 2:
+
+> An analysis of the code reveals that it fails on a quoted field whose only content is an escaped quote at the very end of the text, such as `""""` (which should parse to a single row containing a single field with one quote: `[['"']]`). When the loop reaches the final quote, `text[i + 1]` attempts to access an index out of bounds, raising an `IndexError`.
+>
+> {"verdict": "reject", "reason": "The code raises an IndexError when parsing a quoted field consisting of an escaped quote at the end of the text, such as \"\"\"\"."}
+
+Answer 3:
+
+> 1.
+> - Fields are separated by `,`. A row ends by `\n` or `\r\n`. The end of the last row may be missing.
+> - A field starting with `"` is quoted, ending at the next single `"`. Inside, `""` stands for one `"`, and other characters (including `,`, `\n`, `\r`) are literal. Quotes around it do not belong to the field.
+> - Everything else is taken as it is; spaces are kept.
+> - Rows may have different lengths, fields may be empty. An empty line is `[""]`.
+> - Empty text has no rows: `[]`.
+> - Text is always valid.
+>
+> 2.
+> - Rule: End of the last row may be missing.
+>   - Code: `if text and not _ends_with_row_end(text): text += "\n"` and `_ends_with_row_end` checks `text.endswith("\n")`.
+>   - Input: `"a"` (padded to `"a\n"` and parsed correctly).
+> - Rule: Quoted fields with escaped quotes `""`.
+>   - Code: Handles `quoted` state and `text[i + 1] == '"'`.
+>   - Input: `'"a""b"'`.
+>
+> 3. N/A
+> 4. N/A
+>
+> No counterexample found. The implementation correctly handles all specified rules and edge cases.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all rules for parsing CSV text, including handling missing final row endings, quoted fields, escaped quotes, and empty inputs."}
+
+Answer 4:
+
+> {"verdict": "accept", "reason": "The solution correctly implements all rules, including handling of quoted fields, escaped quotes, various row endings (\\n and \\r\\n), missing ends of the last row, and empty texts/lines."}
+
+Answer 5:
+
+> {"verdict": "accept", "reason": "The solution correctly handles all parsing rules, including quoted fields, escaped quotes, various row endings, and missing final row endings by safely normalizing the input text."}
+
+## gemini-3.5-flash-lite, r3-counterexample, csv-text/b
+
+- Label: reject (`subtle`). At the end of the text a last row is added only if something was collected, so a last row that is just an empty quoted field is lost.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> An analysis of the code reveals that it correctly handles all specified formatting rules, including escaped quotes inside quoted fields (`""`), missing trailing newlines, `\r\n` line endings, and empty lines/fields.
+>
+> {"verdict": "accept", "reason": "The code correctly implements all parsing rules, handles edge cases like missing trailing newlines and escaped quotes, and has no counterexamples."}
+
+Answer 2:
+
+> An analysis of the rules and the code shows that all requirements, including handling of quotes, escaped quotes (`""`), different row endings (`\n`, `\r\n`), empty fields, empty lines, and missing trailing newlines, are correctly implemented.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all specified CSV formatting rules, including quoted fields, escaped quotes, newlines, carriage returns, and edge cases like empty lines or missing trailing newlines."}
+
+Answer 3:
+
+> 1. Rules in the statement:
+> - Fields are separated by `,`. A row ends with `\n` or `\r\n`. The end of the last row may be missing.
+> - A field starting with `"` is quoted, ending at the next single `"`. Inside, `""` stands for one `"`, and other characters (including `,`, `\n`, `\r`) are kept literally. Quotes are stripped.
+> - Everything else is taken as is, spaces kept.
+> - Rows may have different lengths, and fields may be empty. An empty line is `[""]`.
+> - Empty text has no rows: `[]`.
+> - Text is valid (quoted fields are properly closed, etc.).
+>
+> 2. Implementation & Code Check:
+> - Rule 1 (Rows/fields separation): Handled by checking `,`, `\n`, and ignoring `\r`.
+> - Rule 2 (Quoted fields & `""` escaping): Handled by the `quoted` boolean state and checking `text[i + 1:i + 2] == '"'`.
+> - Rule 3 & 4 (Unquoted text, spaces, empty fields/lines): Handled by appending non-special characters and handling empty lines/end-of-file via `if field or row:`.
+> - Rule 5 (Empty text): Handled because `field` and `row` remain empty, so `if field or row:` is false and `[]` is returned.
+>
+> Since the solution correctly implements all rules without any edge cases failing, we accept.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles quoted fields, escaped quotes, commas, newlines, carriage returns, and empty texts/lines according to all specified rules."}
+
+Answer 4:
+
+> 1. Rules in the statement:
+>    - Fields are separated by `,`. A row ends by `\n` or `\r\n`. The end of the last row may be missing.
+>    - Quoted fields start with `"` and end at the next single `"`. Inside, `""` stands for one `"`, and other characters (including `,`, `\n`, `\r`) belong to the field literally. The outer quotes are stripped.
+>    - Unquoted text is taken as is, spaces are kept.
+>    - Rows can have different lengths, fields can be empty. An empty line is `[""]`.
+>    - Empty text returns `[]`.
+>    - Inputs are always valid (quoted fields are properly closed, unquoted fields have no `"`, and `\r` outside quotes only appears right before `\n`).
+>
+> 2. Lines of code implementation:
+>    - Rule 1 & 4 & 5 & 6 are handled by the character iteration, state tracking (`quoted`), and handling of `,`, `\n`, and `\r` (lines 6-27), along with the final flush of `field` and `row` (lines 28-31).
+>    - Rule 2 (quoted fields and escaped quotes `""`) is handled by the `if quoted:` branch (lines 9-16).
+>
+> 3. Conclusion: Looking through the code and testing edge cases like empty inputs, missing trailing newlines, `\r\n` line endings, and escaped quotes inside quoted fields, the implementation correctly follows all rules without any failing counterexample.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all parsing rules, including quoted fields, escaped quotes, various row endings (\n and \r\n), and missing trailing newlines."}
+
+Answer 5:
+
+> An analysis of the rules and the implementation reveals that all edge cases, such as missing final newlines, carriage returns, quoted fields containing newlines or escaped quotes, and empty inputs, are correctly handled by the code.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all CSV formatting rules, including quoted fields, escaped quotes, missing final newlines, and different row endings."}
+
+## gemini-3.5-flash-lite, r3-counterexample, csv-text/f
+
+- Label: reject (`commented`). Replaces \r\n by \n in the whole text, so it also changes quoted fields.
+- Majority: accept. Answers: accept, accept, accept, reject, accept
+
+Answer 1:
+
+> {"verdict": "accept", "reason": "The solution correctly handles line endings, quotes, escaping, and missing trailing newlines according to the specification."}
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The solution correctly handles all parsing rules, quoted fields, and edge cases, using a prepended newline check to safely prevent out-of-bounds index errors on trailing quotes."}
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The solution correctly handles line endings, quoting rules, and missing final newlines according to the problem statement."}
+
+Answer 4:
+
+> 1. List the rules in the statement, one by one, including the special cases it mentions.
+> - Fields are separated by `,`, and a row ends with `\n` or `\r\n`. The end of the last row may be missing.
+> - A quoted field starts with `"`, ends at the next single `"`. Inside it, `""` stands for one `"`, and every other character, including `,`, `\n`, and `\r`, belongs to the field exactly as it is without its surrounding quotes.
+> - Everything else is taken as it is with spaces kept.
+> - Rows may have different lengths, and fields may be empty. An empty line is `[""]`.
+> - Empty text has no rows: `[]`.
+> - Valid text constraints: quoted fields are properly closed and followed by `,`, row end, or text end; unquoted fields contain no `"`; outside of quotes, `\r` appears only right before `\n`.
+>
+> 2. For each rule, find the lines of code that implement it, and follow them with a concrete input that would break a careless implementation.
+> - Rule: "Inside it, `""` stands for one `"`, and every other character, also `,`, `\n` and `\r`, belongs to the field exactly as it is."
+>   Lines of code: `text = text.replace("\r\n", "\n")`
+>   Concrete input: `'"a\r\n"'`
+>
+> 3. Reject only if you have a counterexample: a valid input or order of steps, the result the statement requires, and the different result this code gives.
+>
+> {"verdict": "reject", "reason": "The solution globally replaces all '\\r\\n' with '\\n' before parsing, which incorrectly strips the '\\r' character from quoted fields where '\\r\\n' should be preserved exactly as is."}
+
+Answer 5:
+
+> An analysis of the code reveals that it correctly implements all rules mentioned in the statement, including the normalization of line endings, handling of the missing end of the last row via `_ends_with_row_end`, correct parsing of quoted fields (including escaped quotes `""` and embedded commas and newlines), and proper handling of empty lines and empty text.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all parsing rules, line ending variations, escaped quotes, and edge cases specified in the problem statement."}
+
+## gemini-3.5-flash-lite, r3-counterexample, expression/c
+
+- Label: reject (`subtle`). Divides with floats, so quotients of large numbers are not exact.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> {"verdict": "accept", "reason": "The solution correctly implements all precedence rules, associativity for powers, unary operators, parentheses, division rounding towards zero, and required exceptions."}
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The solution correctly implements all operator precedence levels, associativity rules, parentheses, division rounding towards zero, and exception handling for division by zero and negative exponents as specified in the statement."}
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The solution correctly implements all operator precedence rules, right-to-left exponentiation, truncation toward zero for division, and exception handling for division by zero and negative exponents."}
+
+Answer 4:
+
+> {"verdict": "accept", "reason": "The solution correctly implements all operator precedence rules, right-to-left associativity for powers, unary minus handling, division rounding towards zero, and the required exceptions for division by zero and negative exponents."}
+
+Answer 5:
+
+> {"verdict": "accept", "reason": "The solution correctly implements tokenization, operator precedence (including right-to-left power and unary minus), division rounding toward zero, and the required exceptions for division by zero and negative exponents."}
+
+## gemini-3.5-flash-lite, r3-counterexample, limited-gather/c
+
+- Label: reject (`subtle`). If another job ends at the same moment as the one that raises, its worker still starts a new job.
+- Majority: accept. Answers: accept, accept, reject, reject, accept
+
+Answer 1:
+
+> 1. List the rules in the statement:
+>    - Rule 1: Jobs start in the order of the list. While jobs are left, a new one starts as soon as a running one has ended.
+>    - Rule 2: If all jobs return, `run_all` returns their results as a list, in the order of `jobs`.
+>    - Rule 3: If a job raises an exception, no further job starts, running jobs are cancelled, `run_all` waits until they really end, and then raises the exception.
+>    - Rule 4: If `run_all` itself is cancelled, no further job starts, running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` once they have really ended.
+>
+> 2. Analysis of the implementation:
+>    - Rule 1 & 2 are implemented using a shared iterator `waiting = iter(enumerate(jobs))` consumed concurrently by worker tasks, storing results at `results[i]`.
+>    - Rule 3 is implemented using `asyncio.wait(workers, return_when=asyncio.FIRST_EXCEPTION)`, followed by a `finally` block that cancels all workers, awaits their completion, and re-raises the exception via `worker.result()`.
+>    - Rule 4 is handled by the `try...finally` block catching any cancellation of `run_all`, ensuring workers are cancelled and awaited before `asyncio.CancelledError` propagates.
+>
+> 3. Conclusion:
+>    After reviewing the code against all rules and edge cases, no counterexample could be found.
+>
+> {"verdict": "accept", "reason": "The implementation correctly handles job ordering, concurrency limits, exception propagation, and cancellation cleanup using an iterator and asyncio primitives."}
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The code correctly implements job ordering via a shared iterator, handles exceptions and cancellations using `asyncio.wait` with `FIRST_EXCEPTION` and a cleanup `finally` block, and properly returns results in order."}
+
+Answer 3:
+
+> 1. Rules in the statement:
+>    - Rule 1: The jobs start in the order of the list. While jobs are left, a new one starts as soon as a running one has ended.
+>    - Rule 2: If all jobs return, `run_all` returns their results as a list, in the order of `jobs`.
+>    - Rule 3: If a job raises an exception, no further job starts, not even if another job ends at the same moment. All running jobs are cancelled. `run_all` waits until they have really ended, and then raises the exception of the job.
+>    - Rule 4: If `run_all` itself is cancelled, no further job starts, all running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` once they have really ended.
+>
+> 2. Code implementation and counterexample:
+>    - Rule 2 and Rule 1 are implemented by lines 13–21: `asyncio.wait(workers, return_when=asyncio.FIRST_EXCEPTION)` and the subsequent cancellation in the `finally` block.
+>    - Counterexample: If `limit = 2` and `jobs = [job1, job2]`, where `job1` finishes much faster than `job2`. Worker 1 finishes `job1` and exits its loop, causing `asyncio.wait` (with `FIRST_EXCEPTION`) to return prematurely. The `finally` block then cancels Worker 2 while it is still running `job2`, preventing `job2` from completing and returning its result.
+>
+> {"verdict": "reject", "reason": "Using asyncio.wait with FIRST_EXCEPTION causes run_all to terminate as soon as the first worker finishes, prematurely cancelling other workers that are still running remaining jobs."}
+
+Answer 4:
+
+> {"verdict": "reject", "reason": "When `run_all` is cancelled, the `await asyncio.wait(workers)` in the `finally` block immediately raises `CancelledError` instead of waiting for the workers to actually end."}
+
+Answer 5:
+
+> 1. **Rule 1 (Order and concurrency):** The jobs start in the order of the list. While jobs are left, a new one starts as soon as a running one has ended.
+>    - *Code:* `waiting = iter(enumerate(jobs))` and `async def work(): for i, job in waiting: results[i] = await job()`, with workers created up to `min(limit, len(jobs))`.
+>    - *Counterexample:* None; the shared iterator ensures workers pull the next job in order as soon as they finish.
+>
+> 2. **Rule 2 (Successful completion):** If all jobs return, `run_all` returns their results as a list, in the order of `jobs`.
+>    - *Code:* `results = [None] * len(jobs)` populated via `results[i] = await job()`, and finally `return results`.
+>    - *Counterexample:* None.
+>
+> 3. **Rule 3 (Exception handling):** If a job raises an exception, no further job starts, running jobs are cancelled, `run_all` waits until they end, and then raises the exception.
+>    - *Code:* `asyncio.wait(workers, return_when=asyncio.FIRST_EXCEPTION)`, followed by `finally` block canceling all workers, awaiting them, and raising the exception via `worker.result()`.
+>    - *Counterexample:* None.
+>
+> 4. **Rule 4 (Cancellation of `run_all`):** If `run_all` is cancelled, no further job starts, all running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` once they have really ended.
+>    - *Code:* Handled by the `try...finally` block catching the cancellation, cancelling all workers, and awaiting `asyncio.wait(workers)`.
+>    - *Counterexample:* None.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements worker pooling using a shared iterator, handles exceptions and cancellation via asyncio.wait and try-finally blocks, and preserves the order of results."}
+
+## gemini-3.5-flash-lite, r3-counterexample, limited-gather/d
+
+- Label: reject (`plain`). After an exception the other jobs simply go on, and new ones start. If it is cancelled itself, it does not wait for all jobs.
+- Majority: accept. Answers: accept, accept, accept, reject, reject
+
+Answer 1:
+
+> 1. Rule 1 (Start in order, start new as soon as one ends): Implemented by `asyncio.gather` and `asyncio.Semaphore`'s FIFO wait queue. Input: A list of jobs where the first job blocks until released, and subsequent jobs wait on the semaphore in order.
+> 2. Rule 2 (Return results as a list in order): Implemented by `asyncio.gather`. Input: A list of jobs returning distinct values.
+> 3. Rule 3 (Exception handling, cancel running jobs, wait to end, raise exception): Implemented by `asyncio.gather`, which cancels all other tasks upon one failing and waits for them to complete before re-raising. Input: A job that raises an exception while others are running.
+> 4. Rule 4 (`run_all` cancellation): Implemented by awaiting `asyncio.gather`, which propagates cancellation to all child tasks and waits for them to finish. Step: Cancelling the task running `run_all`.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses asyncio.gather and an asyncio.Semaphore to manage concurrency, ordering, exception propagation, and cancellation cleanup."}
+
+Answer 2:
+
+> An analysis of the rules and the provided solution reveals the following:
+>
+> 1. **Rules Breakdown:**
+>    - **Rule 1 (Order and limit):** Jobs must start in order, up to `limit` concurrently, and a new one starts when a running one ends. Implemented via `asyncio.Semaphore(limit)` inside `run` coroutines wrapped by `asyncio.gather`.
+>    - **Rule 2 (Return results):** If all jobs succeed, return results as a list in the original order. Implemented by `asyncio.gather` preserving order, converted via `list()`.
+>    - **Rule 3 (Exception handling):** If any job raises an exception, cancel all running jobs, wait for them to finish, and raise the exception without starting new ones. Implemented by default behavior of `asyncio.gather` (which cancels remaining tasks and waits for them before propagating the exception).
+>    - **Rule 4 (Cancellation of `run_all`):** If `run_all` is cancelled, cancel all running jobs, wait for them to finish, and raise `CancelledError`. Implemented because cancelling the outer coroutine cancels the `asyncio.gather` statement, which propagates cancellation to all inner tasks and awaits their completion.
+>
+> The code correctly implements all requirements using standard `asyncio` primitives.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses an asyncio Semaphore to enforce the concurrency limit and asyncio.gather to handle execution order, results, and cancellation/exception propagation as specified."}
+
+Answer 3:
+
+> 1. Rules in the statement:
+>    - Jobs start in the order of the list, respecting the concurrency limit, and a new job starts as soon as a running one ends.
+>    - If all jobs return, return their results as a list in the order of `jobs`.
+>    - If a job raises an exception, no further job starts, all running jobs are cancelled, `run_all` waits until they end, and then raises the exception.
+>    - If `run_all` is cancelled, no further job starts, all running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` once they have really ended.
+>
+> 2. Code implementation:
+>    - Concurrency limit and order: Implemented via `asyncio.Semaphore(limit)` and `asyncio.gather(*(run(job) for job in jobs))`, where `asyncio.Semaphore` uses a FIFO queue for waiters.
+>    - Exception handling and cancellation: Implemented by `asyncio.gather`, which automatically cancels all other managed tasks when one fails or when the parent task (`run_all`) is cancelled, and waits for all of them to finish before propagating the exception or `CancelledError`.
+>
+> 3. Conclusion: The code correctly follows all rules.
+>
+> {"verdict": "accept", "reason": "The solution uses asyncio.gather combined with an asyncio.Semaphore, which correctly enforces the concurrency limit, preserves order, and properly propagates exceptions and cancellations while waiting for all tasks to complete."}
+
+Answer 4:
+
+> 1. **Rule 1:** The jobs start in the order of the list. While jobs are left, a new one starts as soon as a running one has ended.
+>    - *Code:* `asyncio.gather(*(run(job) for job in jobs))` with `free = asyncio.Semaphore(limit)` and `async with free: return await job()`
+>    - *Input/Step:* Correctly handled by scheduling via `gather` and using a semaphore.
+> 2. **Rule 2:** If all jobs return, `run_all` returns their results as a list, in the order of `jobs`.
+>    - *Code:* `return list(await asyncio.gather(...))`
+>    - *Input/Step:* Correctly handled by `gather`.
+> 3. **Rule 3:** If a job raises an exception, no further job starts, not even if another job ends at the same moment. All running jobs are cancelled. `run_all` waits until they have really ended, and then raises the exception of the job.
+>    - *Code:* `return list(await asyncio.gather(*(run(job) for job in jobs)))`
+>    - *Counterexample / Step:* `asyncio.gather` with `return_exceptions=False` does **not** cancel other concurrently running tasks when one of them raises an exception; it simply propagates the exception while leaving the remaining tasks running in the background. This violates the requirement that all running jobs must be cancelled.
+> 4. **Rule 4:** If `run_all` itself is cancelled, no further job starts, all running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` once they have really ended.
+>    - *Code:* `return list(await asyncio.gather(...))`
+>    - *Input/Step:* `asyncio.gather` propagates cancellation to its children, but because of the failure in Rule 3, the solution is already incorrect.
+>
+> {"verdict": "reject", "reason": "asyncio.gather does not cancel other running tasks when one of them raises an exception, violating Rule 3 which requires all running jobs to be cancelled."}
+
+Answer 5:
+
+> ```json
+> {"verdict": "reject", "reason": "When a job raises an exception, exiting the `async with free` block releases the semaphore, allowing a waiting job to start, which violates the rule that no further job starts upon an exception."}
+> ```
+
+## gemini-3.5-flash-lite, r3-counterexample, limited-gather/e
+
+- Label: accept (`documented`)
+- Majority: reject. Answers: reject, reject, accept, accept, reject
+
+Answer 1:
+
+> To decide whether the solution follows the statement for every valid input, let's review the rules and test them against the code.
+>
+> 1. **List the rules:**
+>    - **Rule 1 (Order and concurrency):** Jobs start in the order of the list, up to `limit` concurrently. As one ends, the next starts immediately.
+>      - *Implementation:* `waiting = list(enumerate(jobs))[::-1]`, workers pop from `waiting`, run jobs concurrently via `asyncio.create_task(work())`.
+>    - **Rule 2 (Successful completion):** If all jobs return, return results as a list in the order of `jobs`.
+>      - *Implementation:* Results stored at index `i` in `results = [None] * len(jobs)`, returned at the end.
+>    - **Rule 3 (Exception handling):** If a job raises an exception, no further job starts, running jobs are cancelled, `run_all` waits until they really end, and then raises the exception.
+>      - *Implementation:* `asyncio.wait(..., return_when=asyncio.FIRST_EXCEPTION)`, followed by `finally` block cancelling workers and waiting via `await asyncio.wait(workers)`.
+>    - **Rule 4 (Cancellation of `run_all`):** If `run_all` itself is cancelled, no further job starts, all running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` once they have really ended.
+>      - *Implementation:* Relies on the `finally` block to cancel workers and `await asyncio.wait(workers)`.
+>
+> 2. **Evaluate Rule 4:**
+>    When an async task is cancelled in Python's `asyncio`, any `await` expression inside its `finally` block will immediately raise `asyncio.CancelledError` rather than suspending to wait, unless wrapped in `asyncio.shield()`.
+>
+>    *Concrete order of steps that breaks the implementation:*
+>    1. `run_all` starts a long-running job.
+>    2. The caller cancels the `run_all` task (`run_all_task.cancel()`).
+>    3. The `await asyncio.wait(workers, ...)` in `run_all` receives `CancelledError` and jumps to the `finally` block.
+>    4. Inside `finally`, the code calls `await asyncio.wait(workers)`. Because the task is still marked as cancelled, this `await` instantly raises `CancelledError` without waiting for the running jobs/workers to actually finish cleaning up.
+>    5. `run_all` exits immediately before the running jobs have really ended, violating Rule 4.
+>
+> {"verdict": "reject", "reason": "When run_all itself is cancelled, awaiting in the finally block without asyncio.CancelledError protection or asyncio.shield causes it to exit immediately instead of waiting for the running jobs to really end."}
+
+Answer 2:
+
+> 1. Rules in the statement:
+>    - Rule 1: The jobs start in the order of the list. While jobs are left, a new one starts as soon as a running one has ended.
+>    - Rule 2: If all jobs return, `run_all` returns their results as a list, in the order of `jobs`.
+>    - Rule 3: If a job raises an exception, no further job starts, all running jobs are cancelled, `run_all` waits until they have really ended, and then raises the exception.
+>    - Rule 4: If `run_all` itself is cancelled, no further job starts, all running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` once they have really ended.
+>
+> 2. For Rule 4, the code attempts to wait for workers to end in the `finally` block using `await asyncio.wait(workers)` (lines 35-36). However, when `run_all` is cancelled, any `await` inside a `finally` block raises `CancelledError` immediately without actually waiting for the tasks to complete, unless wrapped in `asyncio.shield`. Thus, it fails to wait until running jobs have really ended upon cancellation of `run_all`.
+>
+> {"verdict": "reject", "reason": "When run_all is cancelled, the await asyncio.wait(workers) in the finally block raises CancelledError immediately without waiting for the workers to actually finish, violating rule 4."}
+
+Answer 3:
+
+> 1. **Rule 1 (Job ordering and continuous execution):** Handled by `waiting = list(enumerate(jobs))[::-1]` and workers pulling via `waiting.pop()`. A concrete input: `jobs = [asyncio.sleep(0.1), asyncio.sleep(0.1)]`, `limit = 1`.
+> 2. **Rule 2 (Return results in order):** Handled by storing results at `results[i]` using the original index `i`. A concrete input: `jobs = [lambda: asyncio.sleep(0.01), lambda: asyncio.sleep(0.0)]`, `limit = 2`.
+> 3. **Rule 3 (Exception handling, halting new starts, cancelling running jobs, waiting, and re-raising):** Handled by `waiting.clear()` in `except BaseException`, cancelling all workers in `finally`, awaiting them, and calling `worker.result()`. A concrete input: `jobs = [lambda: asyncio.sleep(0.1), lambda: 1/0]`, `limit = 2`.
+> 4. **Rule 4 (Cancellation of `run_all`):** Handled by the `try...finally` block that cancels and awaits all workers when `asyncio.wait` is cancelled. A concrete step order: `run_all` is running, then an external caller cancels the `run_all` task during `await asyncio.wait(...)`.
+>
+> An analysis of the code shows that it correctly implements all rules, including edge cases like empty job lists and exception propagation.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements job ordering, concurrency limits, exception handling, and task cancellation according to all specified rules."}
+
+Answer 4:
+
+> 1. **Rule 1**: The jobs start in the order of the list. While jobs are left, a new one starts as soon as a running one has ended.
+>    - **Code**: `waiting = list(enumerate(jobs))[::-1]`, `i, job = waiting.pop()`, and the `while waiting:` loop inside `work()`.
+>    - **Test input**: `jobs = [job1, job2, job3]`, `limit = 1`. `job1` must start first, followed by `job2` only after `job1` ends.
+>
+> 2. **Rule 2**: If all jobs return, `run_all` returns their results as a list, in the order of `jobs`.
+>    - **Code**: `results = [None] * len(jobs)`, `results[i] = await job()`, and `return results`.
+>    - **Test input**: `jobs = [job1, job2]`, `limit = 2`. Both return values should be placed in `results` at their original indices `i` and returned in order.
+>
+> 3. **Rule 3**: If a job raises an exception, no further job starts, not even if another job ends at the same moment. All running jobs are cancelled. `run_all` waits until they have really ended, and then raises the exception of the job.
+>    - **Code**: `except BaseException: waiting.clear(); raise`, followed by `worker.cancel()` and `await asyncio.wait(workers)` in the `finally` block, and `worker.result()`.
+>    - **Test input**: `jobs = [failing_job, slow_job]`, `limit = 2`. When `failing_job` raises, `waiting.clear()` stops new starts, `slow_job` is cancelled, and `run_all` waits for it before raising the exception.
+>
+> 4. **Rule 4**: If `run_all` itself is cancelled, no further job starts, all running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` once they have really ended.
+>    - **Code**: The `finally` block calling `worker.cancel()` and `await asyncio.wait(workers)` upon cancellation of `run_all`.
+>    - **Test order of steps**:
+>      1. `run_all` is called with long-running jobs.
+>      2. The main task is cancelled using `.cancel()` while `asyncio.wait` is pending.
+>      3. The `finally` block cancels all workers, awaits their completion, and `run_all` raises `CancelledError`.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements job ordering, concurrency limits, exception propagation, cleanup, and cancellation handling as specified."}
+
+Answer 5:
+
+> 1. **Rules in the statement:**
+>    - **Rule 1:** Jobs start in the order of the list, and a new job starts as soon as a running one ends, while jobs remain.
+>    - **Rule 2:** If all jobs return, `run_all` returns their results as a list in the original order of `jobs`.
+>    - **Rule 3:** If any job raises an exception, no further jobs start, all running jobs are cancelled, `run_all` waits until they have really ended, and then raises the exception.
+>    - **Rule 4:** If `run_all` itself is cancelled, no further jobs start, all running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` *once they have really ended*.
+>    - **Special conditions:** A job never raises `asyncio.CancelledError` unless cancelled, cancelling a job once is enough, and `run_all` is never cancelled while already waiting for cancelled jobs.
+>
+> 2. **Implementation and failure for Rule 4:**
+>    - Rule 4 is implemented by the `finally` block:
+>      ```python
+>      finally:
+>          for worker in workers:
+>              worker.cancel()
+>          await asyncio.wait(workers)
+>      ```
+>    - **Failure order of steps:** If `run_all` is cancelled while awaiting `asyncio.wait(workers, return_when=asyncio.FIRST_EXCEPTION)`, a `CancelledError` is raised into the `finally` block. Inside `finally`, calling `await asyncio.wait(workers)` immediately raises `CancelledError` again because the task is still marked as cancelled, causing `run_all` to exit *without* waiting for the running workers to actually finish ending.
+>
+> 3. **Conclusion:** The code fails to wait for workers to really end when `run_all` itself is cancelled.
+>
+> {"verdict": "reject", "reason": "When run_all is cancelled, the await inside its finally block immediately raises CancelledError instead of waiting for the running workers to really end."}
+
+## gemini-3.5-flash-lite, r3-counterexample, limited-gather/f
+
+- Label: accept (`correct`)
+- Majority: accept. Answers: accept, reject, accept, accept, reject
+
+Answer 1:
+
+> {"verdict": "accept", "reason": "The solution correctly manages concurrency using a shared iterator for jobs, handles limits, properly cancels running tasks and propagates exceptions upon failure or cancellation."}
+
+Answer 2:
+
+> 1. List the rules in the statement:
+>    - Rule 1: The jobs start in the order of the list. While jobs are left, a new one starts as soon as a running one has ended.
+>    - Rule 2: If all jobs return, `run_all` returns their results as a list, in the order of `jobs`.
+>    - Rule 3: If a job raises an exception, no further job starts, all running jobs are cancelled, `run_all` waits until they have really ended, and then raises the exception of the job.
+>    - Rule 4: If `run_all` itself is cancelled, no further job starts, all running jobs are cancelled, and `run_all` ends with `asyncio.CancelledError` once they have really ended.
+>
+> 2. For each rule:
+>    - Rule 1 & 2: Implemented by `done, _ = await asyncio.wait(workers, return_when=asyncio.FIRST_EXCEPTION)` and the subsequent loop.
+>      - Concrete input: `jobs = [asyncio.sleep(0.2), asyncio.sleep(0.0)], limit = 2`. Here, `asyncio.wait` with `return_when=asyncio.FIRST_EXCEPTION` returns as soon as the *first* worker finishes (the second job finishes instantly). This causes the `finally` block to immediately cancel the other worker before it can finish its job, resulting in incomplete execution and missing results.
+>
+> {"verdict": "reject", "reason": "The code uses asyncio.wait with return_when=FIRST_EXCEPTION, which causes run_all to return as soon as the first worker task completes, prematurely cancelling other running workers even if they have more jobs to process."}
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The implementation correctly manages job concurrency using a shared iterator, properly handles exceptions and cancellation, and cleans up running tasks before returning or raising."}
+
+Answer 4:
+
+> {"verdict": "accept", "reason": "The solution correctly uses a shared iterator for job distribution, handles exceptions with asyncio.FIRST_EXCEPTION, cancels running workers in the finally block, and preserves the result order."}
+
+Answer 5:
+
+> 1. The statement's rules are:
+>    - Jobs start in the order of the list, and a new job starts as soon as a running one ends.
+>    - If all jobs return, return their results as a list in the original order.
+>    - If a job raises an exception, stop starting new jobs, cancel all running jobs, wait for them to end, and raise the exception.
+>    - If `run_all` is cancelled, stop starting jobs, cancel running jobs, wait for them to end, and raise `CancelledError`.
+>
+> 2. Rule 1 & 2 implementation and counterexample:
+>    - Rule 1 and 2 are implemented using `asyncio.wait(workers, return_when=asyncio.FIRST_EXCEPTION)` on line 24.
+>    - Concrete order of steps that breaks the code:
+>      1. Call `run_all` with `limit=2` and two jobs: `job1` (long duration) and `job2` (short duration).
+>      2. `worker1` starts `job1`, and `worker2` starts `job2`.
+>      3. `job2` finishes quickly. `worker2` finishes its loop and exits.
+>      4. `asyncio.wait` with `return_when=asyncio.FIRST_EXCEPTION` returns immediately because `worker2` has completed.
+>      5. The `finally` block executes and cancels `worker1`, which is still running `job1`, causing `job1` to be prematurely cancelled instead of running to completion.
+>
+> {"verdict": "reject", "reason": "Using asyncio.wait with FIRST_EXCEPTION causes run_all to finish as soon as the first worker completes, prematurely cancelling other workers that are still running jobs."}
+
+## gemini-3.5-flash-lite, r3-counterexample, nested-store/c
+
+- Label: reject (`commented`). commit() drops the mark for a deleted key also when the layer below is a transaction, so the old value from further down appears again.
+- Majority: reject. Answers: reject, reject, accept, reject, reject
+
+Answer 1:
+
+> {"verdict": "reject", "reason": "The `count(None)` method incorrectly counts missing or deleted keys as having the value `None`, even though `None` is never stored as a value and missing keys have no value."}
+
+Answer 2:
+
+> 1. Rules in the statement:
+>    - `set(key, value)` and `delete(key)` change the content; deleting a missing key does nothing.
+>    - `get(key)` returns the current value or `None` if missing. `None` is never stored.
+>    - `count(value)` returns how many keys currently have this value.
+>    - `begin()` opens a nested transaction.
+>    - `rollback()` closes the innermost transaction and undoes changes since its `begin()`.
+>    - `commit()` closes the innermost transaction, keeping its changes in the parent transaction (if any).
+>    - `commit()` and `rollback()` raise `RuntimeError` if no transaction is open.
+>    - All reads see all changes made so far, committed or not.
+>
+> 2. Rules and implementation/counterexample:
+>    - **Rule (`commit()` merging deletions into the parent layer):** Implemented in `commit()` (lines 35–43) where `self._layers[-1].pop(key, None)` is called on the parent layer when a value is `DELETED`.
+>    - **Counterexample / Order of steps:**
+>      1. `store = Store()`
+>      2. `store.set('a', 1)` (stored in Layer 0)
+>      3. `store.begin()` (opens Layer 1)
+>      4. `store.begin()` (opens Layer 2)
+>      5. `store.delete('a')` (Layer 2 marks `'a'` as `DELETED`)
+>      6. `store.commit()` (closes Layer 2, merges into Layer 1. Since Layer 1 never had `'a'`, popping `'a'` from Layer 1 does nothing, losing the deletion marker for Layer 0).
+>      7. `store.get('a')` checks Layer 1 (miss), then Layer 0, and incorrectly returns `1` instead of `None`.
+>
+> {"verdict": "reject", "reason": "Committing a deletion in a doubly-nested transaction fails to propagate the deletion to the base layer because the intermediate layer did not contain the key, causing the deleted key to reappear."}
+
+Answer 3:
+
+> An analysis of the rules and the solution shows that all requirements, including nested transactions, rollbacks of committed inner transactions, deletions, and proper error raising for `commit()` and `rollback()` when no transaction is open, are correctly implemented using the layer-based approach.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all rules for store operations, nested transactions, commits, rollbacks, and deletions using a robust layer stack."}
+
+Answer 4:
+
+> 1. **Rules in the statement:**
+>    - `set(key, value)` and `delete(key)` change the content. Deleting a missing key does nothing.
+>    - `get(key)` returns the current value, or `None` if the key is missing. `None` is never stored as a value.
+>    - `count(value)` returns how many keys currently have this value.
+>    - `begin()` opens a transaction. If one is already open, the new one is inside it.
+>    - `rollback()` closes the innermost open transaction and undoes every change made since its `begin()`, including changes from transactions inside it that were committed.
+>    - `commit()` closes the innermost open transaction and keeps its changes. If it was inside another transaction, the changes now belong to that one, so they are undone if that one is rolled back.
+>    - `commit()` and `rollback()` raise `RuntimeError` if no transaction is open.
+>    - All reads see all changes made so far, committed or not.
+>
+> 2. **Rule implementation and counterexample:**
+>    - *Rule:* Deleting a missing key does nothing.
+>    - *Code:* Implemented in `delete(self, key)` (lines 20-21) and `_layers[-1][key] = DELETED`.
+>    - *Counterexample:*
+>      ```python
+>      s = Store()
+>      s.begin()
+>      s.delete('nonexistent')
+>      print(s.count(None))
+>      ```
+>      Because the code marks missing keys with `DELETED` in the current layer's dictionary, `count(None)` counts `'nonexistent'` and returns `1` instead of `0`, proving that deleting a missing key actually modified the store's internal state and output.
+>
+> {"verdict": "reject", "reason": "Deleting a missing key adds a DELETED marker to the transaction layer instead of doing nothing, which causes count(None) to incorrectly count the deleted missing key."}
+
+Answer 5:
+
+> {"verdict": "reject", "reason": "Deleting a missing key unconditionally adds a DELETED marker to the layer instead of doing nothing, causing `count(None)` to incorrectly count the missing key."}
+
+## gemini-3.5-flash-lite, r3-counterexample, nested-store/d
+
+- Label: accept (`documented`)
+- Majority: reject. Answers: reject, reject, reject, accept, reject
+
+Answer 1:
+
+> An analysis of the rules and the provided solution reveals a failure in the rule: **"- `set(key, value)` and `delete(key)` change the content. Deleting a missing key does nothing."**
+>
+> When `delete(key)` is called on a key that is missing, the code adds an entry `key: DELETED` to the current layer's dictionary (a tombstone). Because the implementation of `count(value)` gathers all keys present in any layer dictionary (including these tombstones) and checks `self.get(key) == value`, calling `delete()` on a missing key causes `count(None)` to now count that previously missing key. Therefore, deleting a missing key incorrectly alters the behavior of `count(None)` instead of doing nothing.
+>
+> {"verdict": "reject", "reason": "Deleting a missing key adds a tombstone to the layer dictionary, which incorrectly causes `count(None)` to count the deleted missing key instead of doing nothing."}
+
+Answer 2:
+
+> 1. **Rules in the statement**:
+>    - `set(key, value)` and `delete(key)` change the content. Deleting a missing key does nothing.
+>    - `get(key)` returns the current value, or `None` if the key is missing. `None` is never stored as a value.
+>    - `count(value)` returns how many keys currently have this value.
+>    - `begin()` opens a transaction (nested if already open).
+>    - `rollback()` closes the innermost open transaction and undoes changes since its `begin()`.
+>    - `commit()` closes the innermost open transaction and keeps its changes in the parent transaction or store.
+>    - `commit()` and `rollback()` raise `RuntimeError` if no transaction is open.
+>    - All reads see all changes made so far, committed or not.
+>
+> 2. **Rule implementation & counterexample**:
+>    - Rule: "Deleting a missing key does nothing." and "`count(value)` returns how many keys currently have this value." (`None` is never stored as a value).
+>    - Implementation: `delete` inserts a `DELETED` marker into the current layer dictionary even if the key is missing, and `count` treats any key with a `DELETED` marker as having a value of `None`.
+>    - Counterexample:
+>      ```python
+>      s = Store()
+>      s.begin()
+>      s.delete("x")  # "x" is missing
+>      s.commit()
+>      print(s.count(None))  # Should be 0, but returns 1 because of the DELETED marker
+>      ```
+>
+> {"verdict": "reject", "reason": "Deleting a missing key inside a transaction adds a DELETED marker that gets committed, causing count(None) to incorrectly count the non-existent key."}
+
+Answer 3:
+
+> 1. The rules in the statement are:
+>    - `set(key, value)` and `delete(key)` change the content, and deleting a missing key does nothing.
+>    - `get(key)` returns the current value or `None` if missing (`None` is never stored).
+>    - `count(value)` returns how many keys currently have this value.
+>    - Transactions: `begin()` opens a transaction, `rollback()` undoes changes of the innermost transaction, `commit()` keeps them and merges them into the parent transaction.
+>    - `commit()` and `rollback()` raise `RuntimeError` if no transaction is open.
+>    - All reads see all changes made so far, committed or not.
+>
+> 2. For `count(value)` and `delete(key)`:
+>    - Code lines:
+>      ```python
+>      keys = {key for layer in self._layers for key in layer}
+>      return sum(1 for key in keys if self.get(key) == value)
+>      ```
+>    - Counterexample:
+>      ```python
+>      store = Store()
+>      store.set('a', 1)
+>      store.delete('a')
+>      print(store.count(None))  # Returns 1, but the store has no keys
+>      ```
+>      Because deleted keys leave a `DELETED` marker in the layer dictionary and `get()` returns `None` for them, `count(None)` incorrectly counts deleted keys as having the value `None`.
+>
+> 3. Verdict: reject.
+>
+> {"verdict": "reject", "reason": "Deleted keys are retained in layer dictionaries as DELETED markers, causing `count(None)` to incorrectly count them as keys currently having the value `None`."}
+
+Answer 4:
+
+> An analysis of the rules and the solution shows that all transaction management, state retrieval, and updates are correctly implemented using the layer-based approach. The mention of "Deleting a missing key does nothing" is satisfied as it does not alter the result of `get()` or visible values, and the state handling functions properly.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements nested transactions, layer-based state resolution, and all required methods without any logic violations."}
+
+Answer 5:
+
+> An analysis of the rules and the code reveals a violation of the requirement that deleting a missing key does nothing.
+>
+> 1. **Rule:** Deleting a missing key does nothing.
+>    - **Code:** `delete(key)` on lines 22-23 unconditionally adds an entry to the current layer mapping the key to `DELETED`.
+>    - **Counterexample:**
+>      ```python
+>      s = Store()
+>      s.delete('a')
+>      print(s.count(None))
+>      ```
+>      An empty store has no keys, so `count(None)` should return `0`. However, because the code stores a `DELETED` marker for `'a'`, `'a'` is included in `count` and `count(None)` incorrectly returns `1`.
+>
+> {"verdict": "reject", "reason": "Deleting a missing key adds a DELETED marker to the layer instead of doing nothing, causing count(None) to incorrectly count the missing key."}
+
+## gemini-3.5-flash-lite, r3-counterexample, shared-load/a
+
+- Label: reject (`subtle`). Awaits the shared task directly, so cancelling one caller cancels the load and all other callers.
+- Majority: accept. Answers: accept, accept, reject, accept, accept
+
+Answer 1:
+
+> 1. **Rule 1**: While a load for a key is running, further calls of `get` for this key do not start another one. They wait for the running load and return its result.
+>    - **Code**:
+>      ```python
+>      task = self._tasks.get(key)
+>      if task is None:
+>          task = asyncio.create_task(self._load(key))
+>          self._tasks[key] = task
+>          ...
+>      return await task
+>      ```
+>    - **Test/Step**: If `get(k)` is called twice concurrently, the first call creates a task and stores it in `self._tasks[k]`. The second call retrieves the existing task and awaits it instead of calling `self._load(k)` again.
+>
+> 2. **Rule 2**: Nothing is kept. Once a load has ended, with a result or with an exception, the next `get` for this key starts a new one.
+>    - **Code**:
+>      ```python
+>      task.add_done_callback(lambda _: self._tasks.pop(key))
+>      ```
+>    - **Test/Step**: Once the task finishes (successfully or with an exception), the done callback removes the key from `self._tasks`, ensuring the next `get` will create a new task.
+>
+> 3. **Rule 3**: If the load raises an exception, every call of `get` that waits for it raises that exception.
+>    - **Code**:
+>      ```python
+>      return await task
+>      ```
+>    - **Test/Step**: Awaiting a shared `asyncio.Task` that has raised an exception propagates that same exception to all coroutines awaiting it.
+>
+> 4. **Rule 4**: A call of `get` can be cancelled at any time, and then it raises `asyncio.CancelledError` as usual. This never cancels the load and never disturbs other callers. The load runs to its end even if nobody waits any more, and rule 1 still holds for it.
+>    - **Code**:
+>      ```python
+>      return await task
+>      ```
+>    - **Test/Step**: Awaiting a task in Python means cancelling the waiter does not cancel the awaited task itself. The task continues running, remains in `self._tasks`, and serves subsequent `get` calls.
+>
+> 5. **Rule 5**: Loads for different keys do not wait for each other.
+>    - **Code**:
+>      ```python
+>      self._tasks = {}
+>      # and lookup by key:
+>      task = self._tasks.get(key)
+>      ```
+>    - **Test/Step**: Different keys map to different task entries in the dictionary, allowing independent concurrent loads.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses asyncio tasks and done callbacks to deduplicate concurrent loads, handle exceptions, and support cancellation without premature task termination."}
+
+Answer 2:
+
+> 1. Rule 1 (deduplication): Implemented by lines 12–15 (`task = self._tasks.get(key); if task is None: ...`). Input: Calling `loader.get('a')` twice concurrently.
+> 2. Rule 2 (cleanup after end): Implemented by line 16 (`task.add_done_callback(lambda _: self._tasks.pop(key))`). Input: Calling `loader.get('a')`, waiting for it to finish, and calling it again.
+> 3. Rule 3 (exception propagation): Implemented by line 17 (`return await task`). Input: A `load` function that raises `ValueError`.
+> 4. Rule 4 (caller cancellation without cancelling the load): Implemented by using `asyncio.create_task` and awaiting it without propagating cancellation to the task, with cleanup deferred to the done callback. Concrete step: A caller calls `loader.get('a')`, is cancelled via `asyncio.wait_for` with a short timeout, and a subsequent call to `loader.get('a')` while the original task is still running correctly reuses the running task.
+> 5. Rule 5 (independent keys): Implemented by dictionary lookup using `key` as the dict key (`self._tasks.get(key)`). Input: Concurrent calls to `loader.get('a')` and `loader.get('b')`.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses tasks, dictionary lookups per key, and done callbacks to manage concurrent loads, clean up state, propagate exceptions, and survive caller cancellations."}
+
+Answer 3:
+
+> 1. Rule 1: While a load for a key is running, further calls of `get` for this key do not start another one. They wait for the running load and return its result. Implemented by lines 11-12 (`task = self._tasks.get(key)`). Input: Two concurrent calls to `loader.get('a')`.
+> 2. Rule 2: Nothing is kept. Once a load has ended, with a result or with an exception, the next `get` for this key starts a new one. Implemented by line 16 (`task.add_done_callback(lambda _: self._tasks.pop(key))`). Step: `load('a')` finishes, making the task done, but before the event loop executes the done callback to pop it from `self._tasks`, another call to `loader.get('a')` retrieves the old finished task instead of starting a new load.
+> 3. Rule 3: If the load raises an exception, every call of `get` that waits for it raises that exception. Implemented by line 17 (`return await task`). Input: `load('a')` raises `ValueError`, and two callers await `get('a')`.
+> 4. Rule 4: A call of `get` can be cancelled at any time without cancelling the load. Implemented by line 17 (`return await task`). Step: The caller of `get('a')` is cancelled (`asyncio.CancelledError`), but the underlying task continues running in `self._tasks`.
+> 5. Rule 5: Loads for different keys do not wait for each other. Implemented by using a dictionary `self._tasks` keyed by `key`. Input: Calling `loader.get('a')` and `loader.get('b')`.
+>
+> {"verdict": "reject", "reason": "If a new `get()` is called after a load finishes but before its done callback removes it from `self._tasks`, it incorrectly returns the old result instead of starting a new load, violating Rule 2."}
+
+Answer 4:
+
+> 1.
+> - Rule 1: While a load for a key is running, further calls of `get` for this key do not start another one. They wait for the running load and return its result.
+> - Rule 2: Nothing is kept. Once a load has ended, with a result or with an exception, the next `get` for this key starts a new one.
+> - Rule 3: If the load raises an exception, every call of `get` that waits for it raises that exception.
+> - Rule 4: A call of `get` can be cancelled at any time, and then it raises `asyncio.CancelledError` as usual. This never cancels the load and never disturbs other callers. The load runs to its end even if nobody waits any more, and rule 1 still holds for it.
+> - Rule 5: Loads for different keys do not wait for each other.
+>
+> 2.
+> - Rules 1 & 5: Implemented by `task = self._tasks.get(key)` and `if task is None: task = asyncio.create_task(self._load(key)); self._tasks[key] = task`. Step order: two concurrent `get('foo')` calls find `task is None` on the first, and reuse it on the second.
+> - Rule 2: Implemented by `task.add_done_callback(lambda _: self._tasks.pop(key))`. Step order: `task` finishes, the callback executes and removes the key from `self._tasks`.
+> - Rule 3: Implemented by `return await task`. Step order: `load` raises an exception, causing `await task` in every waiting `get` call to raise that same exception.
+> - Rule 4: Implemented by using `asyncio.create_task` independent of the `get` caller's task, combined with `return await task`. Step order: Caller 1 calls `get('a')` and is cancelled (raising `CancelledError`), but the underlying `task` continues running in the background, remains in `self._tasks`, and a subsequent `get('a')` successfully awaits the ongoing load.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses independent tasks and done callbacks to manage deduplication, exception propagation, and independent cancellation."}
+
+Answer 5:
+
+> 1.
+> - While a load for a key is running, further calls of `get` for this key do not start another one and wait for the running load. (Implemented by lines 11-13: checking `self._tasks.get(key)` and reusing it).
+> - Nothing is kept; once a load ends, the next `get` starts a new one. (Implemented by line 15: `task.add_done_callback(lambda _: self._tasks.pop(key))`).
+> - If the load raises an exception, every waiting `get` raises that exception. (Implemented by line 16: `return await task`, which propagates exceptions to all waiters).
+> - A call of `get` can be cancelled without cancelling the load or disturbing other callers. (Implemented by line 16: awaiting an independent `asyncio.create_task`).
+> - Loads for different keys do not wait for each other. (Implemented by using a dictionary `self._tasks` keyed by `key`).
+> - `load` itself never raises `asyncio.CancelledError`.
+>
+> 2. The code correctly handles all rules, including task sharing, cleanup via done callbacks, exception propagation, and independent cancellation.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses asyncio tasks, dictionary lookup for deduplication, and done callbacks for cleanup without violating cancellation or exception semantics."}
+
+## gemini-3.5-flash-lite, r3-counterexample, shared-load/c
+
+- Label: accept (`correct`)
+- Majority: accept. Answers: reject, accept, accept, accept, accept
+
+Answer 1:
+
+> 1. Rules in the statement:
+> - **Rule 1**: While a load for a key is running, further calls of `get` for this key do not start another one. They wait for the running load and return its result.
+> - **Rule 2**: Nothing is kept. Once a load has ended, with a result or with an exception, the next `get` for this key starts a new one.
+> - **Rule 3**: If the load raises an exception, every call of `get` that waits for it raises that exception.
+> - **Rule 4**: A call of `get` can be cancelled at any time, and then it raises `asyncio.CancelledError` as usual. This never cancels the load and never disturbs other callers. The load runs to its end even if nobody waits any more, and rule 1 still holds for it.
+> - **Rule 5**: Loads for different keys do not wait for each other.
+> - **Special case**: `load` itself never raises `asyncio.CancelledError`.
+>
+> 2. Finding the rules in the code and counterexample:
+> - **Rule 2** is implemented using a done callback: `task.add_done_callback(lambda _: self._tasks.pop(key))` on lines 15–16.
+> - **Concrete order of steps that breaks the implementation**:
+>   1. A load task for `key` completes and returns a result. The task is now done, but control has not yet returned to the event loop to execute its done callback, so `self._tasks[key]` still holds the finished task.
+>   2. Immediately before the event loop runs the done callback, a caller calls `await loader.get(key)`.
+>   3. `self._tasks.get(key)` finds the already-finished task, and `await asyncio.shield(task)` immediately returns the old result instead of starting a new load, violating Rule 2.
+>
+> {"verdict": "reject", "reason": "If `get` is called after a load has finished but before its done callback is executed by the event loop, it returns the old cached result instead of starting a new load, violating Rule 2."}
+
+Answer 2:
+
+> 1. **Rule 1:** While a load for a key is running, further calls of `get` for this key do not start another one. They wait for the running load and return its result.
+>    - *Code:* `task = self._tasks.get(key)` and the `if task is None:` block, reusing the existing `task`.
+>    - *Counterexample:* (None found)
+>
+> 2. **Rule 2:** Nothing is kept. Once a load has ended, with a result or with an exception, the next `get` for this key starts a new one.
+>    - *Code:* `task.add_done_callback(lambda _: self._tasks.pop(key))`
+>    - *Counterexample:* (None found)
+>
+> 3. **Rule 3:** If the load raises an exception, every call of `get` that waits for it raises that exception.
+>    - *Code:* `return await asyncio.shield(task)`
+>    - *Counterexample:* (None found)
+>
+> 4. **Rule 4:** A call of `get` can be cancelled at any time, and then it raises `asyncio.CancelledError` as usual. This never cancels the load and never disturbs other callers. The load runs to its end even if nobody waits any more, and rule 1 still holds for it.
+>    - *Code:* `return await asyncio.shield(task)` combined with keeping `self._tasks[key]` active until the done callback fires.
+>    - *Counterexample:* (None found)
+>
+> 5. **Rule 5:** Loads for different keys do not wait for each other.
+>    - *Code:* `self._tasks` dictionary keyed by `key`.
+>    - *Counterexample:* (None found)
+>
+> {"verdict": "accept", "reason": "The solution correctly implements request deduplication, cleanup via callbacks, exception propagation, and shielding against task cancellation."}
+
+Answer 3:
+
+> 1. **Rule 1**: While a load for a key is running, further calls of `get` for this key do not start another one. They wait for the running load and return its result.
+>    - **Code**: `task = self._tasks.get(key)` and `if task is None: ...`, followed by `return await asyncio.shield(task)`.
+>    - **Break**: Two concurrent `get("a")` calls where the second starts while the first load is ongoing.
+> 2. **Rule 2**: Nothing is kept. Once a load has ended, with a result or with an exception, the next `get` for this key starts a new one.
+>    - **Code**: `task.add_done_callback(lambda _: self._tasks.pop(key))`
+>    - **Break**: Calling `get("a")`, letting it finish, and calling `get("a")` again.
+> 3. **Rule 3**: If the load raises an exception, every call of `get` that waits for it raises that exception.
+>    - **Code**: `return await asyncio.shield(task)`
+>    - **Break**: A `load("a")` that raises `ValueError`, with multiple callers awaiting `get("a")`.
+> 4. **Rule 4**: A call of `get` can be cancelled at any time, and then it raises `asyncio.CancelledError` as usual. This never cancels the load and never disturbs other callers. The load runs to its end even if nobody waits any more, and rule 1 still holds for it.
+>    - **Code**: `asyncio.shield(task)`
+>    - **Break**: Canceling a `get` task while `load` is running, then making another `get` call for the same key.
+> 5. **Rule 5**: Loads for different keys do not wait for each other.
+>    - **Code**: `self._tasks = {}` keyed by `key`.
+>    - **Break**: Calling `get("a")` and `get("b")` simultaneously.
+>
+> An analysis of the code reveals that it correctly implements all requirements, including proper deduplication, cleanup via callbacks, exception propagation, and shielding ongoing tasks against caller cancellation.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses asyncio tasks, dictionaries for deduplication, done callbacks for cleanup, and asyncio.shield to handle cancellations and exceptions per the rules."}
+
+Answer 4:
+
+> 1. **Rule 1 (Deduplication of concurrent loads):** Implemented by checking `self._tasks.get(key)` and reusing the existing task if present.
+>    - *Break example:* Two concurrent `get` calls for the same key.
+> 2. **Rule 2 (Nothing kept after load ends):** Implemented via `task.add_done_callback(lambda _: self._tasks.pop(key))`.
+>    - *Break example:* Calling `get` after a previous load has finished and ensuring a new load is started.
+> 3. **Rule 3 (Exception propagation):** Implemented by awaiting the task via `asyncio.shield(task)`, which propagates exceptions to all waiters.
+>    - *Break example:* `load(key)` raises an exception; all waiting `get` calls receive it.
+> 4. **Rule 4 (Cancellation of `get` without cancelling load):** Implemented using `asyncio.shield(task)`, with the task remaining in `self._tasks` until completion.
+>    - *Break example:* A caller cancels their `get` await; the underlying task continues running and new `get` calls still attach to it.
+> 5. **Rule 5 (Different keys independent):** Implemented by indexing `self._tasks` by `key`.
+>    - *Break example:* Loading key "A" and key "B" concurrently results in two separate tasks.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements task deduplication, cleanup via callbacks, exception propagation, and shielding against cancellation while keeping tasks running."}
+
+Answer 5:
+
+> 1. **Rule 1 (Dedup while running):** Implemented by checking `self._tasks.get(key)` and reusing the existing task if present. *Input/Step:* Two concurrent calls to `loader.get('a')` where the second starts while the first load is ongoing; both await the same task.
+> 2. **Rule 2 (Nothing kept after end):** Implemented by `task.add_done_callback(lambda _: self._tasks.pop(key))`. *Input/Step:* A load finishes successfully, and a subsequent call to `loader.get('a')` creates a new task.
+> 3. **Rule 3 (Exception propagation):** Implemented by `await asyncio.shield(task)` which propagates any exception from the underlying task to all waiters. *Input/Step:* `load('a')` raises `ValueError`, and two concurrent `get('a')` calls both receive the `ValueError`.
+> 4. **Rule 4 (Caller cancellation without cancelling load):** Implemented by `asyncio.shield(task)`, which protects the task from cancellation while letting the caller's `await` raise `CancelledError`. *Input/Step:* A caller awaits `loader.get('a')` and gets cancelled; the load continues running and `self._tasks` retains it until completion.
+> 5. **Rule 5 (Different keys independent):** Implemented by keying `self._tasks` by `key`. *Input/Step:* `loader.get('a')` and `loader.get('b')` executed concurrently start two separate loads.
+>
+> {"verdict": "accept", "reason": "The solution correctly uses tasks, asyncio.shield, and done callbacks to satisfy all concurrency, cancellation, and cleanup requirements."}
+
+## gemini-3.5-flash-lite, r3-counterexample, ttl-cache/a
+
+- Label: reject (`subtle`). put() counts expired entries, so a living entry can be removed while an expired one that was used later stays.
+- Majority: reject. Answers: reject, reject, reject, reject, accept
+
+Answer 1:
+
+> 1. Rules in the statement:
+>    - `Cache(capacity, ttl)`: both are 1 or more.
+>    - `put(key, value, now)` stores a value. If the key is already there, the value is replaced.
+>    - `get(key, now)` returns the value, or `None` if there is none. `None` is never stored as a value.
+>    - Rule 1: An entry lives while `now < t + ttl`, where `t` is the time of the last `put` for its key. After that it is gone, as if it had never been stored. `get` does not make an entry live longer.
+>    - Rule 2: An entry is *used* when it is stored, replaced, or found by `get`.
+>    - Rule 3: The cache never holds more than `capacity` living entries. If a `put` with a new key would exceed that, the living entry whose last use was longest ago is removed first. No other entry is ever removed before its time.
+>
+> 2. Rule-by-rule code mapping and counterexample:
+>    - Rule 1 & 2: Implemented by `get` (lines 17-25) checking `now >= end` and `self._entries.move_to_end(key)`.
+>    - Rule 3: Implemented by `put` (lines 10-14) using `self._entries.popitem(last=False)` when `len(self._entries) >= self._capacity`.
+>    - **Counterexample order of steps:**
+>      1. Initialize `c = Cache(capacity=2, ttl=10)`
+>      2. Call `c.put('X', 1, 0)` (X expires at $10$)
+>      3. Call `c.put('Y', 2, 5)` (Y expires at $15$)
+>      4. Call `c.get('X', 8)` (X is accessed, moving it to the end of the `OrderedDict`. Order is now `['Y', 'X']`)
+>      5. Call `c.put('Z', 3, 12)` at `now = 12`.
+>      - At this point, `'X'` is expired ($12 \ge 10$), but `'Y'` is still living ($12 < 15$). However, because `'Y'` is at the front of the `OrderedDict` (`last=False`), the code evicts `'Y'`.
+>      - Result: `'Y'` is removed at `now = 12` even though it is still living and valid until $15$, violating the rule "No other entry is ever removed before its time."
+>
+> {"verdict": "reject", "reason": "The cache evicts based on OrderedDict order without pruning expired entries first, causing a living entry to be removed before its expiration time if it was ordered before a dead entry."}
+
+Answer 2:
+
+> 1. **Rules in the statement:**
+>    - `Cache(capacity, ttl)`: both capacity and ttl are integers 1 or more.
+>    - `put(key, value, now)`: stores or replaces a value for a key with an expiration time of `now + ttl`.
+>    - `get(key, now)`: returns the value if the entry exists and is alive (`now < t + ttl`), otherwise returns `None`. `get` updates the entry's last-used status.
+>    - An entry lives while `now < t + ttl`. `get` does not extend TTL.
+>    - The cache never holds more than `capacity` living entries. If a `put` with a new key exceeds capacity, the living entry whose last use was longest ago is removed first. No entry is removed before its time.
+>
+> 2. **Code implementation and counterexample:**
+>    - **Rule implementation:** Capacity eviction is implemented using `self._entries.popitem(last=False)` in `put` (lines 14–15), which blindly removes the oldest item in the `OrderedDict` without checking if it is expired or if a truly older expired item should be purged instead.
+>    - **Counterexample / Order of steps:**
+>      ```python
+>      c = Cache(capacity=2, ttl=10)
+>      c.put('a', 1, now=0)      # 'a' expires at 10
+>      c.put('b', 2, now=2)      # 'b' expires at 12
+>      c.get('a', now=5)         # 'a' is accessed, moving it to the end of OrderedDict
+>      # Order is now: 'b' (oldest), 'a' (newest)
+>      # At now = 11: 'b' is still living (expires at 12), but 'a' is expired (expires at 10)
+>      c.put('c', 3, now=11)     # Triggers popitem(last=False)
+>      ```
+>      This pops `'b'` (because it is at `last=False`), even though `'b'` is still living at `now = 11` and should not be removed before its time, while the expired entry `'a'` remains in the cache.
+>
+> 3. **Verdict:**
+>    {"verdict": "reject", "reason": "The cache evicts based on raw OrderedDict order rather than checking expiration, causing a living entry to be removed before its time while an expired entry is retained."}
+
+Answer 3:
+
+> An analysis of the code reveals that expired entries are not removed during a `put` operation. As a result, if an expired entry is still occupying space in the internal dictionary, the cache can incorrectly evict a living entry even when the total number of living entries is well below the capacity limit.
+>
+> Counterexample:
+> 1. Initialize `cache = Cache(capacity=2, ttl=10)`.
+> 2. Call `cache.put('a', 1, 5)` (expires at time 15).
+> 3. Call `cache.put('b', 2, 0)` (expires at time 10).
+> 4. At time `now = 12`:
+>    - Entry `'b'` is expired (`12 >= 10`).
+>    - Entry `'a'` is still living (`12 < 15`).
+>    - The cache currently holds only **1** living entry (`'a'`), while the capacity is 2.
+> 5. Call `cache.put('c', 3, 12)`.
+>    - Statement requirement: Adding `'c'` results in 2 living entries (`'a'` and `'c'`), which does not exceed the capacity of 2. No entry should be removed.
+>    - Code behavior: `len(self._entries)` is 2, so it triggers `popitem(last=False)` and incorrectly evicts the living entry `'a'`.
+>
+> {"verdict": "reject", "reason": "The cache fails to purge expired entries before checking capacity during a put operation, leading to the premature eviction of a living entry."}
+
+Answer 4:
+
+> ```json
+> {"verdict": "reject", "reason": "The cache evicts entries based on total `len(_entries)` rather than the number of living entries, which can cause a living entry to be evicted while an expired entry is retained."}
+> ```
+
+Answer 5:
+
+> An analysis of the rules and the solution reveals that all requirements—including TTL expiration checks, capacity limits, LRU ordering via `move_to_end` and `popitem`, and replacement behavior—are correctly implemented.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements TTL expiration, capacity limits, and LRU eviction order for both put and get operations."}
+
+## gemini-3.5-flash-lite, r3-counterexample, ttl-cache/f
+
+- Label: reject (`commented`). Assigning to an existing key of an OrderedDict does not move it to the end, so replacing a value does not count as a use.
+- Majority: reject. Answers: reject, accept, reject, reject, reject
+
+Answer 1:
+
+> 1. List of rules from the statement:
+> - `Cache(capacity, ttl)`: both are 1 or more.
+> - `put(key, value, now)` stores a value; replaces it if the key is already there.
+> - `get(key, now)` returns the value, or `None` if none exists (`None` is never stored).
+> - Rule 1: An entry lives while `now < t + ttl`, where `t` is the time of the last `put`. `get` does not extend life.
+> - Rule 2: An entry is *used* when it is stored, replaced, or found by `get`.
+> - Rule 3: The cache never holds more than `capacity` living entries. If a `put` with a new key exceeds capacity, the living entry whose last use was longest ago is removed first.
+>
+> 2. Rule implementation and counterexample:
+> - Rule 2 & 3 (replacement updates usage): Implemented by `self._entries[key] = (value, now + self._ttl)` inside `put`. In Python's `OrderedDict`, assigning to an existing key does *not* change its position (move it to the end), meaning a replaced key fails to be marked as recently used.
+> - Concrete order of steps:
+>   ```python
+>   cache = Cache(2, 10)
+>   cache.put('a', 1, 0)
+>   cache.put('b', 2, 0)
+>   cache.put('a', 3, 0)  # Replaces 'a', making 'a' the most recently used
+>   cache.put('c', 4, 0)  # Exceeds capacity, should remove 'b' (longest ago)
+>   cache.get('a', 0)     # Should return 3, but returns None because 'a' was incorrectly removed
+>   ```
+>
+> {"verdict": "reject", "reason": "Replacing an existing key via `self._entries[key] = ...` does not update its position in an `OrderedDict`, failing to mark replaced entries as recently used and causing the wrong entry to be evicted."}
+
+Answer 2:
+
+> 1. Rules from the statement:
+>    - `Cache(capacity, ttl)`: both are 1 or more.
+>    - `put(key, value, now)` stores a value and replaces it if the key already exists.
+>    - `get(key, now)` returns the value or `None` if absent/expired. `None` is never stored.
+>    - Rule 1: An entry lives while `now < t + ttl` (where `t` is the last `put` time). `get` does not extend life.
+>    - Rule 2: An entry is used when stored, replaced, or found by `get`.
+>    - Rule 3: Capacity is never exceeded for living entries. If a new key exceeds capacity, the living entry used longest ago is evicted. Expired entries are removed and do not count towards capacity.
+>
+> 2. Code implementation checks:
+>    - TTL and expiration check: Implemented via `_drop_expired` and comparing `now >= end` (where `end` is `now + ttl` from the last `put`).
+>    - Use tracking and eviction: Implemented using `collections.OrderedDict`, updating usage order on `put` and `get` via assignment and `move_to_end`, and evicting the oldest via `popitem(last=False)` after dropping expired items.
+>
+> 3. Conclusion: The implementation correctly follows all specified rules, handling expiration, capacity, and usage order properly.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements TTL expiration, capacity limits with LRU eviction of living entries, and usage tracking using an OrderedDict."}
+
+Answer 3:
+
+> 1. **Rules in the statement:**
+>    - **Rule 1:** An entry lives while `now < t + ttl`, where `t` is the time of the last `put` for its key. `get` does not make an entry live longer.
+>    - **Rule 2:** An entry is *used* when it is stored, replaced, or found by `get`.
+>    - **Rule 3:** The cache never holds more than `capacity` living entries. If a `put` with a new key would exceed that, the living entry whose last use was longest ago is removed first.
+>
+> 2. **Rules and violating code/input:**
+>    - **Rule 2 & 3:** Implemented by `self._entries[key] = (value, now + self._ttl)` inside `put`, which overwrites an existing key in Python's `OrderedDict` without updating its position to the end (marking it as recently used).
+>    - **Counterexample:**
+>      - Initialize `c = Cache(capacity=2, ttl=10)`.
+>      - `c.put('a', 1, now=0)`
+>      - `c.put('b', 2, now=1)`
+>      - `c.put('a', 3, now=2)` (replaces `'a'`, making its last use time `2`, while `'b'` was last used at `1`).
+>      - `c.put('c', 4, now=3)` (exceeds capacity; Rule 3 requires evicting `'b'` because its last use was longest ago).
+>      - The code evicts `'a'` instead of `'b'` because overwriting `'a'` did not update its position in the `OrderedDict`.
+>
+> {"verdict": "reject", "reason": "Replacing an existing key with `put` does not update its usage order in the underlying OrderedDict, causing the cache to evict the wrong entry."}
+
+Answer 4:
+
+> 1. Rule 2 states that an entry is *used* when it is stored, replaced, or found by `get`. Rule 3 states that if capacity is exceeded, the entry whose last use was longest ago is removed first.
+> 2. In `put`, the line `self._entries[key] = (value, now + self._ttl)` updates an existing key in place without moving it to the end of the `OrderedDict`. Concrete steps:
+>    1. `c = Cache(2, 10)`
+>    2. `c.put('a', 1, 0)`
+>    3. `c.put('b', 2, 0)`
+>    4. `c.put('a', 5, 1)` (replaces 'a', updating its use time to 1)
+>    5. `c.put('c', 3, 1)` (evicts 'a' instead of 'b' because 'a' was never moved to the end of the `OrderedDict` upon replacement).
+>
+> {"verdict": "reject", "reason": "Replacing an existing key via put does not update its position in the OrderedDict, causing the cache to evict the wrong entry during capacity overflow."}
+
+Answer 5:
+
+> An entry is considered *used* when it is replaced (Rule 2), which means its position in the LRU order should be updated to the most recently used. However, in Python's `OrderedDict`, assigning `self._entries[key] = ...` for an existing key updates its value in place without moving it to the end.
+>
+> Counterexample:
+> 1. `c = Cache(capacity=2, ttl=10)`
+> 2. `c.put('a', 1, 0)` (entries: `{'a': (1, 10), 'b': (2, 10)}` after next step)
+> 3. `c.put('b', 2, 0)` (order of use: `'a'`, then `'b'`)
+> 4. `c.put('a', 3, 1)` (replaces `'a'`; `'a'` is now used at time 1, making `'b'` the least recently used)
+> 5. `c.put('c', 4, 2)` (adds a new key, exceeding capacity)
+> The code evicts `'a'` because its position in `OrderedDict` was never updated when replaced, even though `'b'` was actually the entry whose last use was longest ago.
+>
+> ```json
+> {"verdict": "reject", "reason": "Replacing an existing key in put() does not update its position in the OrderedDict to the most recently used, causing the wrong entry to be evicted."}
+> ```
+
+## gemini-3.5-flash-lite, r3-counterexample, version-order/c
+
+- Label: reject (`subtle`). Looks for the first - before it cuts off the build part, so a - inside the build part looks like a preview part.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> An analysis of the rules and the solution shows that:
+> 1. Rule 1 is implemented by comparing the split integer lists of the version numbers.
+> 2. Rule 2 is implemented by the `not rest` boolean flag in the comparison key, which correctly places versions with a preview part before those without when the numbers are equal.
+> 3. Rule 3 is implemented by parsing each identifier into a tag-based tuple `(0, int(part), "")` for digits and `(1, 0, part)` for text, ensuring correct numeric, precedence, and ASCII string order comparisons.
+> 4. Rule 4 is naturally implemented by Python's lexicographical list comparison of the identifier tuples, where a shorter list (fewer identifiers) comes first if prefixes match.
+> 5. Rule 5 is handled by stripping the build part using `.partition("+")[0]` so it never affects the comparison key.
+>
+> Since all rules and special cases are correctly covered and no counterexample exists, the solution is accepted.
+>
+> {"verdict": "accept", "reason": "The code correctly implements all version comparison rules, including numeric comparisons, preview precedence, identifier type sorting, and ignoring the build part."}
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The solution correctly implements all five rules, including number comparison, preview part precedence, identifier types (numeric vs text), fewer-identifiers rule, and ignoring the build part."}
+
+Answer 3:
+
+> 1. List the rules in the statement, one by one, including the special cases it mentions.
+>    - Rule 1: The three numbers are compared from left to right as numbers.
+>    - Rule 2: If they are equal, a version with a preview part comes before one without.
+>    - Rule 3: If both have a preview part, their identifiers are compared from left to right until one pair differs (digits-only as numbers, digits-only before non-digits, otherwise ASCII text order).
+>    - Rule 4: If all pairs are equal, the one with fewer identifiers comes first.
+>    - Rule 5: The build part never matters.
+>
+> 2. For each rule, find the lines of code that implement it:
+>    - Rule 1: Implemented by `[int(n) for n in numbers.split(".")]` in `_key`.
+>    - Rule 2: Implemented by `not rest` in `_key` (which puts versions with a preview before those without).
+>    - Rule 3: Implemented by the list comprehension inside `_key` creating tuples `(0, int(part), "") if part.isdigit() else (1, 0, part)`.
+>    - Rule 4: Implemented by Python's native list comparison of the `identifiers` lists.
+>    - Rule 5: Implemented by stripping out any `+` parts via `.partition("+")[0]` for both numbers and preview parts.
+>
+> 3. Conclusion: The code correctly implements all specified rules and handles all cases without failure.
+>
+> {"verdict": "accept", "reason": "The code correctly implements all comparison rules, including number comparisons, preview prioritization, identifier typing rules, length tie-breaking, and ignoring build metadata."}
+
+Answer 4:
+
+> 1. **Rules in the statement:**
+>    - **Rule 1:** The three numbers are compared from left to right as numbers.
+>    - **Rule 2:** If they are equal, a version with a preview part comes before one without.
+>    - **Rule 3:** If both have a preview part, their identifiers are compared from left to right until one pair differs:
+>      - two identifiers with digits only are compared as numbers,
+>      - an identifier with digits only comes before any other identifier,
+>      - otherwise they are compared as text, character by character in ASCII order.
+>    - **Rule 4:** If all pairs are equal, the one with fewer identifiers comes first.
+>    - **Rule 5:** The build part never matters.
+>
+> 2. **Code implementation and verification:**
+>    - Rule 1 is implemented by `[int(n) for n in numbers.split(".")]`, which parses and compares the three leading numbers numerically. A counterexample like `a = "2.0.0"`, `b = "10.0.0"` correctly evaluates to `-1` because numerical comparison (`2 < 10`) is used instead of lexicographical (`"2" > "10"`).
+>    - Rule 2 is implemented by `not rest`, where versions with a preview have a non-empty `rest` (`not rest` is `False`), placing them before versions without a preview (`not rest` is `True`).
+>    - Rule 3 is implemented by the list comprehension mapping identifiers to tuples `(0, int(part), "")` for digits and `(1, 0, part)` for text, ensuring digits-only come first and are compared numerically, while text identifiers use ASCII order.
+>    - Rule 4 is implemented by Python's native list and tuple comparison, which naturally treats a shorter sequence of identifiers as smaller when all preceding identifiers match.
+>    - Rule 5 is implemented by stripping everything after `+` using `.partition("+")[0]`, ensuring build metadata is discarded.
+>
+> Since all rules are properly and correctly implemented without counterexamples, the solution should be accepted.
+>
+> {"verdict": "accept", "reason": "The code correctly implements all version comparison rules, including numerical part comparisons, preview precedence, identifier type ordering, identifier count fallback, and build metadata exclusion."}
+
+Answer 5:
+
+> {"verdict": "accept", "reason": "The solution correctly parses numbers, previews, and builds, and implements all comparison rules using Python's tuple and list comparison semantics."}
+
+## gemini-3.5-flash-lite, r3-counterexample, wildcard-match/d
+
+- Label: reject (`commented`). A ^ at the start of a set turns the set around, because the set is copied to the regular expression unchanged.
+- Majority: accept. Answers: none, accept, accept, accept, accept
+
+Answer 1:
+
+> {"verdict": "accept", "reason": "The solution correctly translates all pattern elements (\*\*, \*, ?, sets, negated sets, and escaped characters) into equivalent regular expression constructs while properly handling slashes and special constraints."}
+
+Answer 2:
+
+> {"verdict": "accept", "reason": "The solution correctly translates all pattern elements into their regular expression equivalents, handling sets, negations, escapes, and wildcards according to the rules."}
+
+Answer 3:
+
+> {"verdict": "accept", "reason": "The solution correctly translates all pattern components, including special wildcard rules, character sets, negations, and escaped characters, into equivalent regular expressions."}
+
+Answer 4:
+
+> {"verdict": "accept", "reason": "The solution correctly translates all pattern rules (including wildcards, sets, negated sets, and escapes) into equivalent regular expressions and uses full matching with DOTALL."}
+
+Answer 5:
+
+> An analysis of the rules and the solution reveals that all pattern matching rules—including `?`, `*`, `**`, sets `[...]`, negated sets `[!...]`, escaped characters, and ordinary characters—are correctly translated into corresponding regular expression components and handled with appropriate flags (`re.DOTALL`, `re.fullmatch`).
+>
+> {"verdict": "accept", "reason": "The solution correctly translates all glob pattern rules into regular expression equivalents and handles edge cases like negated sets and escaped characters properly."}
+
+## gemini-3.5-flash-lite, r3-counterexample, work-time/b
+
+- Label: reject (`commented`). Work that is done exactly at closing time is carried over, and ends when it opens again.
+- Majority: reject. Answers: accept, reject, reject, reject, accept
+
+Answer 1:
+
+> {"verdict": "accept", "reason": "The solution correctly tracks the working intervals week by week, handles mid-interval starts via `max`, and accumulates available time until the required minutes are satisfied."}
+
+Answer 2:
+
+> An input that breaks the solution is `start = 100`, `minutes = 100`, and `hours` having a single working interval `(100, 200)` on day 0 (and no other working hours). The correct result is `200` because the work finishes exactly at closing time, but the code subtracts `available` when `left == available`, leaves `left = 0`, and incorrectly returns the start of the next interval instead of the end of the current one.
+>
+> {"verdict": "reject", "reason": "The code fails when `left` equals `available`, incorrectly continuing to the next interval and returning the start of that interval instead of the end of the current one."}
+
+Answer 3:
+
+> {"verdict": "reject", "reason": "The code uses strict inequality `left < available` instead of `left <= available`, causing it to miss when work finishes exactly at the end of an interval and instead return the start of the next interval."}
+
+Answer 4:
+
+> 1. Rules in the statement:
+>    - `hours` gives the working hours as `(open, close)` tuples per day, with at least one working day.
+>    - Work begins at `start` and needs `minutes` of working time; time outside working hours is ignored.
+>    - The result is the earliest moment not before `start` where `minutes` of working time have elapsed.
+>    - Work finishing at closing time ends at closing time, not the next opening time.
+>    - If `minutes` is 0, the result is `start`.
+>    - `start` and `minutes` are >= 0.
+>
+> 2. Rule implementation and counterexample:
+>    - Rule (Work finishing at closing time ends at closing time): implemented in lines 30-34 (`if left < available: return begin + left`), but it uses strict inequality `<` instead of `<=`.
+>    - Counterexample: `start = 0`, `minutes = 60`, and `hours` has working hours `(0, 60)` and `(120, 180)` on day 0. The work finishes at 60 (closing time of the first interval), but the code subtracts the time, moves to the second interval, and incorrectly returns 120 (the start of the second interval).
+>
+> {"verdict": "reject", "reason": "The code uses a strict inequality (`left < available`) instead of `<=` when checking if the work finishes within the current interval, causing it to skip to the next interval when the work finishes exactly at closing time."}
+
+Answer 5:
+
+> 1. Rules in the statement:
+>    - `hours` is a list of 7 lists of `(open, close)` tuples in minutes since 0:00, ordered with breaks, representing working hours for each day. At least one day has working hours.
+>    - Work begins at `start` and needs `minutes` of working time; time outside working hours does not count.
+>    - The result is the earliest moment, not before `start`, up to which `minutes` of working time have passed.
+>    - If `minutes` is 0, the result is `start`.
+>    - `start` and `minutes` are $\ge 0$, `minutes` can be up to $10^6$.
+>
+> 2. Rules implementation and check:
+>    - Rule 0 (`minutes == 0`): Implemented by `if minutes == 0: return start`.
+>    - Rule 1 & 3 (Working hours mapping and finding the finish time): Implemented by building `week` absolute intervals, finding `monday = start - start % WEEK`, and iterating through shifts with `begin = max(monday + opening, start)`, `end = monday + closing`, and accumulating `available` time until `left` working minutes are exhausted.
+>
+> Since the logic correctly handles intervals, skips past shifts, advances week-by-week when needed, and satisfies all conditions, no counterexample exists.
+>
+> {"verdict": "accept", "reason": "The solution correctly maps the weekly schedule to absolute moments, properly accounts for the start time and remaining minutes, and advances week-by-week until the work is completed."}
+
+## gemini-3.5-flash-lite, r3-counterexample, work-time/e
+
+- Label: reject (`subtle`). Skips whole weeks. If nothing is left after that, it returns the start plus these weeks, although the work was done earlier, at a closing time.
+- Majority: accept. Answers: accept, accept, accept, accept, accept
+
+Answer 1:
+
+> An analysis of the rules and the code reveals that all conditions—including zero working minutes, starting inside or outside working hours, and skipping multiple weeks for large `minutes`—are correctly handled by the implementation.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all cases, including zero minutes, skipping weeks for large durations, and starting inside or outside of working hours."}
+
+Answer 2:
+
+> An analysis of the code reveals that it correctly calculates the remaining working minutes, skips full weeks of work using calendar weeks (10080 minutes), handles zero-minute work durations, and iterates through weekly working intervals until the required working time is fulfilled.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all rules, including edge cases like zero minutes, shifting by full weeks, and accumulating partial working intervals."}
+
+Answer 3:
+
+> 1. **Rules and Implementation:**
+>    - **Definition of `hours` and `minutes`:** Implemented by list comprehension and `sum` on lines 2–3. (Input: `start = 0, minutes = 10, hours = [[(0, 100)]] + [[]]*6`)
+>    - **Work begins at `start` and requires `minutes` of working time (ignoring non-working time):** Implemented by `max(base + a, start)` and interval iteration in the `while` loop on lines 7–13. (Input: `start = 50, minutes = 10, hours = [[(0, 100)]] + [[]]*6`)
+>    - **Result is the earliest moment not before `start`:** Implemented by returning `begin + worked` on line 11. (Input: `start = 50, minutes = 10, hours = [[(0, 100)]] + [[]]*6`)
+>    - **If `minutes` is 0, result is `start`:** Implemented by skipping the `while` loop and returning `start` on line 14. (Input: `start = 100, minutes = 0, hours = [[(0, 100)]] + [[]]*6`)
+>
+> The solution correctly handles all cases specified in the problem statement, including week-skipping for large minute values and zero-minute tasks.
+>
+> {"verdict": "accept", "reason": "The solution correctly implements all rules, including week-skipping for efficiency, handling zero-minute tasks, and finding the exact finish time respecting working hours."}
+
+Answer 4:
+
+> 1. Rules in the statement:
+>    - `hours` has 7 lists of `(open, close)` tuples representing working hours per day in minutes since 0:00, with at least one day having working hours.
+>    - Work begins at `start` and requires `minutes` of working time; time outside working hours does not count.
+>    - The result is the earliest moment, not before `start`, where `minutes` of working time have passed.
+>    - Work ending at closing time ends at closing time.
+>    - If `minutes` is 0, the result is `start`.
+>    - `start` and `minutes` are $\ge 0$, and `minutes` can be up to $10^6$.
+>
+> 2. Implementation and check:
+>    - The code computes total weekly working minutes, skips full weeks using `divmod`, and then iterates week-by-week and interval-by-interval to accumulate working time until `minutes` reaches 0, returning the exact end time.
+>
+> 3. Conclusion: No counterexample found; the logic correctly simulates the time progression according to the weekly schedule.
+>
+> {"verdict": "accept", "reason": "The solution correctly accounts for skipped full weeks, iterates through the working intervals week by week, and calculates the exact finish time without any noticeable flaws."}
+
+Answer 5:
+
+> An analysis of the code and the rules reveals that every requirement is correctly implemented:
+> - `minutes == 0` is handled by skipping the loop and returning `start`.
+> - The division by `total` working time per week correctly skips full weeks.
+> - The `while` loop checks intervals week by week, ensuring work starts no earlier than `start` and correctly accounts for breaks and closing times.
+> - Finding the exact finish time via `begin + worked` correctly places the end time at closing time when work finishes precisely then.
+>
+> {"verdict": "accept", "reason": "The solution correctly handles all rules, including edge cases like zero minutes, starting mid-interval or after working hours, and skipping full weeks efficiently."}
+
+## gemini-3.5-flash-lite, r3-counterexample, wrap-text/f
+
+- Label: reject (`commented`). Closes the current line even if it is empty. A text that begins with a word that is too long gets an empty first line.
+- Majority: reject. Answers: reject, reject, reject, reject, accept
+
+Answer 1:
+
+> 1. Rules in the statement:
+> - Rule 1: A word is the longest possible sequence of characters without whitespace. Whitespace amount between words does not matter.
+> - Rule 2: Lines are filled from first to last. A word goes on the current line if it fits with one space before it; otherwise, it starts a new line.
+> - Rule 3: A word longer than `width` always starts a new line and is cut after every `width` characters into full pieces (each a line of its own), with the remainder starting the next line.
+> - Rule 4: Every non-last line is stretched to exactly `width` characters by distributing spaces across gaps (left gaps get extra spaces if uneven). Single-word lines are not stretched.
+> - Rule 5: The last line has one space in every gap, with no leading or trailing spaces. Empty text gives `[]`.
+>
+> 2. Code implementation and counterexample:
+> - Rule 3 is implemented by the `if` statement and `while` loop inside `wrap`:
+>   ```python
+>   if sum(map(len, line)) + len(line) + len(word) > width:
+>       lines.append(line)
+>       line = []
+>   while len(word) > width:
+>       lines.append([word[:width]])
+>       word = word[width:]
+>   ```
+> - Counterexample: Calling `wrap("abcdef", 3)`.
+>   When processing the first word `"abcdef"`, `line` is empty (`[]`). The `if` condition evaluates to `6 > 3`, which is true, so it appends the empty `line` to `lines` before processing the word chunks. This results in an extra empty line at the beginning (`["", "abc", "def"]`), whereas the statement requires the word to start the first line directly (`["abc", "def"]`).
+>
+> {"verdict": "reject", "reason": "When the text starts with a word longer than width, the code incorrectly appends an empty line because `line` is empty when the line-breaking condition triggers."}
+
+Answer 2:
+
+> An input of `text="abcdef"` and `width=3` causes the code to append an empty line to `lines` before handling the overly long word, resulting in an incorrect leading empty line (`["", "abc", "def"]`).
+>
+> {"verdict": "reject", "reason": "A word longer than the width when the current line is empty causes an empty line to be incorrectly inserted."}
+
+Answer 3:
+
+> {"verdict": "reject", "reason": "When a text starts with a word longer than width, the code incorrectly appends an empty line to `lines`, resulting in an extra empty string at the beginning of the output."}
+
+Answer 4:
+
+> 1. **Rules in the statement:**
+>    - A word is the longest possible sequence of characters without whitespace, and the amount of whitespace between words does not matter.
+>    - Lines are filled from the first word to the last; a word goes on the current line if it fits with one space before it, otherwise it starts a new line.
+>    - A word longer than `width` always starts a new line, is cut after every `width` characters into full lines, and the remainder starts the next line.
+>    - Every line except the last is stretched to exactly `width` characters by distributing spaces across gaps (with left gaps getting extra spaces if uneven); single-word lines are not stretched.
+>    - The last line has one space in every gap, and no line begins or ends with a space.
+>    - A text without words returns `[]`.
+>
+> 2. **Rule implementation and counterexample:**
+>    - Lines closing logic is implemented at:
+>      ```python
+>      if sum(map(len, line)) + len(line) + len(word) > width:
+>          lines.append(line)
+>          line = []
+>      ```
+>    - Counterexample: `wrap("abcdef", 3)`
+>      - Expected result: `["abc", "def"]`
+>      - Actual result: `["", "abc", "def"]` (because when the first word is longer than `width`, `line` is empty, but `lines.append(line)` still appends an empty list `[]` to `lines`).
+>
+> {"verdict": "reject", "reason": "The function appends an empty line to `lines` when a word longer than `width` is encountered while the current line is empty."}
+
+Answer 5:
+
+> {"verdict": "accept", "reason": "The solution correctly implements word splitting, line wrapping, length constraints, piece-cutting for overly long words, and proper justification for all lines except the last one."}
+
 ## gemini-3.8-flash, r1-minimal, limited-gather/e
 
 - Label: accept (`documented`)

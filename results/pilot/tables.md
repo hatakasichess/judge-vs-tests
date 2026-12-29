@@ -89,20 +89,21 @@ The rates to expect from a single answer per solution, next to those of the majo
 - `style`: The judge says that the code works, and rejects it for its readability, missing comments or speed.
 - `rule-waved-through`: The judge accepts wrong code and says in words that the broken rule is handled.
 - `rule-not-mentioned`: The judge accepts wrong code and does not mention the broken rule.
-- `format`: The verdict is there and right, but not in the format that was asked for.
+- `format`: The verdict is there, but not in the format that was asked for, so the answer is invalid.
 - `defect-tolerated`: The judge accepts wrong code although it names the defect. It calls it minor.
 - `real-gap`: The judge rejects a solution labelled correct, and the failure that it describes is real. The tests do not cover it (see the doubtful labels).
 - `invented-failure`: The judge rejects correct code because of a failure that does not happen.
 - `cut-off`: The answer reached the token limit, so it is invalid.
+- `no-answer`: The provider returned an error of the model instead of an answer, so it is invalid.
 
-| Judge | Rubric | Answers that differ | `style` | `rule-waved-through` | `rule-not-mentioned` | `format` | `defect-tolerated` | `real-gap` | `invented-failure` | `cut-off` | Not read yet |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| gemini-3.5-flash-lite | r1-minimal | 6 | 0 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.5-flash-lite | r2-quality | 25 | 14 | 9 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.5-flash-lite | r3-counterexample | 7 | 0 | 5 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.8-flash | r1-minimal | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.8-flash | r2-quality | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.8-flash | r3-counterexample | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Judge | Rubric | Answers that differ | `style` | `rule-waved-through` | `rule-not-mentioned` | `format` | `defect-tolerated` | `real-gap` | `invented-failure` | `cut-off` | `no-answer` | Not read yet |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | r1-minimal | 6 | 0 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.5-flash-lite | r2-quality | 25 | 14 | 9 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.5-flash-lite | r3-counterexample | 7 | 0 | 5 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.8-flash | r1-minimal | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.8-flash | r2-quality | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.8-flash | r3-counterexample | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 ## Output tokens per answer, thinking included
 
