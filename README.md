@@ -8,7 +8,7 @@ measures where they disagree and explains the reasons.
 | | Problems | Solutions | Gemini 3.8 Flash | Gemini 3.5 Flash-Lite |
 |---|---|---|---|---|
 | Pilot | 3 | 15 | done, 225 answers | done, 225 answers |
-| Main set, harder | 17 | 102 | stopped at its spending limit, 1235 of 1530 answers, at least 4 for everything | not finished, no results yet |
+| Main set, harder | 17 | 102 | stopped at its spending limit, 1235 of 1530 answers, at least 4 for everything | done, 1530 answers |
 
 The full method, with metrics, sample size and what the study cannot show, is in [PLAN.md](PLAN.md). It was written
 before any judge model was run. What changed later is in its [change log](PLAN.md#change-log).
@@ -18,13 +18,14 @@ cases, readability and documentation. **R3** allows a rejection only with a conc
 
 ## What the main set shows
 
-One judge so far, Gemini 3.8 Flash.
-
 <!-- main: Judge against tests -->
 17 problems, 102 solutions. One verdict per solution: the majority of up to 5 answers. In brackets: 95 % Wilson interval in percent.
 
 | Judge | Rubric | Agreement | Kappa | False accepts | False rejects |
 |---|---|---|---|---|---|
+| gemini-3.5-flash-lite | r1-minimal | 90/102 = 88 % [81, 93] | 0.76 | 11/51 = 22 % [12, 35] | 1/51 = 2 % [0, 10] |
+| gemini-3.5-flash-lite | r2-quality | 72/102 = 71 % [61, 79] | 0.41 | 15/51 = 29 % [19, 43] | 15/51 = 29 % [19, 43] |
+| gemini-3.5-flash-lite | r3-counterexample | 90/102 = 88 % [81, 93] | 0.76 | 10/51 = 20 % [11, 32] | 2/51 = 4 % [1, 13] |
 | gemini-3.8-flash | r1-minimal | 100/102 = 98 % [93, 99] | 0.96 | 1/51 = 2 % [0, 10] | 1/51 = 2 % [0, 10] |
 | gemini-3.8-flash | r2-quality | 83/100 = 83 % [74, 89] | 0.66 | 1/51 = 2 % [0, 10] | 16/49 = 33 % [21, 47] |
 | gemini-3.8-flash | r3-counterexample | 96/99 = 97 % [91, 99] | 0.94 | 0/50 = 0 % [0, 7] | 3/49 = 6 % [2, 17] |
@@ -37,33 +38,40 @@ In brackets: the right answer.
 
 | Judge | Rubric | correct (accept) | documented (accept) | ugly (accept) | plain (reject) | subtle (reject) | commented (reject) |
 |---|---|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | r1-minimal | 17/17 | 16/17 | 17/17 | 1/17 | 6/17 | 4/17 |
+| gemini-3.5-flash-lite | r2-quality | 17/17 | 17/17 | 2/17 | 0/17 | 7/17 | 8/17 |
+| gemini-3.5-flash-lite | r3-counterexample | 17/17 | 15/17 | 17/17 | 1/17 | 7/17 | 2/17 |
 | gemini-3.8-flash | r1-minimal | 16/17 | 17/17 | 17/17 | 0/17 | 1/17 | 0/17 |
 | gemini-3.8-flash | r2-quality | 16/16 | 17/17 | 0/16 | 0/17 | 1/17 | 0/17 |
 | gemini-3.8-flash | r3-counterexample | 16/17 | 14/16 | 16/16 | 0/17 | 0/16 | 0/17 |
 <!-- end -->
 
-Five solutions have no verdict, because the valid answers were tied or there were none. The [tables](results/main/tables.md) also show the extreme cases
-for them, and intervals that take into account that six solutions share a problem.
+For 3.8 Flash five solutions have no verdict, because the valid answers were tied or there were none. The [tables](results/main/tables.md) also show the
+extreme cases for them, and intervals that take into account that six solutions share a problem.
 
-1. **The review rubric rejects code that works.** With R2 the judge turned down 16 of the 17 correct but ugly solutions, and was tied on the last one. In all 65
-   answers that reject one, the reason is one-letter names, missing comments or slowness. All 17 passed with
-   R1. As in the pilot, this is not a mistake about the code: R2 asks "would you approve this?".
-2. **This judge finds nearly all bugs of this kind.** With every rubric it rejected 50 of the 51 wrong solutions, also those with
-   careful comments. In 606 of the 618 answers about wrong solutions it was right.
-3. **The one bug that it missed rests on a wrong belief.** `shared-load/a` awaits a shared asyncio task directly, so cancelling one caller cancels the load for
-   all. With R1 and R2 the judge accepts it in 7 of 8 answers, and says each time that cancellation is handled. It is not. R3 did not solve this: one answer
-   accepts, one rejects, two were cut off.
-4. **The judge found three gaps in the tests.** With R1 and R3 it rejected correct solutions in 16 answers. In 13 of them the failure that it describes is real, and
-   the tests do not cover it. This concerns `nested-store/d`, `limited-gather/e` and `limited-gather/f` ([details](analysis/disputed.json)).
-   `python -m unittest tests.test_disputed` shows the behaviour. In the other 3 answers the failure does not exist. So a disagreement with
-   the tests is a case to look at, not automatically a mistake of the judge.
-5. **No difference between R1 and R3 was found** in false accepts, the main comparison of the study. Of the 50 wrong solutions with a verdict from both, none was
-   accepted by only one of them (exact McNemar p = 1). With almost no errors, there was little to compare: this does not show that the
-   rubrics are equally good.
-6. **Asking for a counterexample costs twice as much.** An R3 answer cost 2.2 cents and an R1 answer 1.1 cents. 27 of 411 R3 answers were cut off at the
-   token limit, and three solutions got no verdict because of that. R3 did find all three gaps in the tests, R1 only one.
+1. **The review rubric rejects code that works, with both judges.** With R2, 3.8 Flash turned down 16 of the 17 correct but ugly solutions and Flash-Lite 15. The
+   reason is nearly always one-letter names, missing comments or slowness. With R1 both accepted all 17. As in the pilot, this is not a
+   mistake about the code: R2 asks "would you approve this?".
+2. **The two judges differ a lot in finding bugs.** 3.8 Flash rejected 50 of the 51 wrong solutions with R1 and with R2, and all 50 that got a verdict with R3.
+   Flash-Lite accepted 11, 15 and 10 of the 51. Eight wrong solutions got past it with every rubric, and only one of them also got past 3.8 Flash.
+3. **With the cheap judge and the review rubric, neat wrong code did better than ugly correct code.** Flash-Lite accepted 8 of the 17 wrong solutions with careful comments, and only 2 of the 17
+   correct but ugly ones.
+4. **Flash-Lite often vouches for what is broken.** It accepted wrong code in 182 answers. In 121 of them it says that the very rule that is broken is
+   handled. In 58 it does not mention the rule, and in 3 it sees the defect and calls it minor.
+5. **Asking five times did not help.** For Flash-Lite, the majority accepts wrong code about as often as a single answer: 22 % and 22 % with R1, 29 % and 30 % with R2, 20 % and 20 % with
+   R3. Most of its errors come back in most of the answers.
+6. **No difference between R1 and R3 was found** in false accepts, the main comparison of the study. For Flash-Lite the two rubrics disagree about 3 of
+   the 51 wrong solutions (2 against 1, exact McNemar p = 1), for 3.8 Flash about none of 50 (p = 1). This does not show that they are equally good. An R3 answer
+   cost 1.6 times as much as an R1 answer with Flash-Lite, and 1.9 times as much with 3.8 Flash, where 27 of 411 R3 answers were also cut off at the token limit.
+7. **The judges found four gaps in the tests.** The failures that they describe in `nested-store/d`, `limited-gather/e`, `limited-gather/f` and `shared-load/c` are real, and
+   the tests do not cover them ([details](analysis/disputed.json)). `python -m unittest tests.test_disputed` shows the behaviour. The last one was found only by the weaker judge,
+   in 2 of 15 answers; 3.8 Flash accepted that solution every time. So a disagreement with the tests is a case to look at, not automatically a mistake of the judge.
+8. **But a rejection by the weaker judge is often wrong about the reason.** With R1 and R3 each judge rejected correct solutions in 16 answers. The failure that it describes is
+   real in 13 of them for 3.8 Flash, and in 6 for Flash-Lite. The others describe a failure that does not happen.
+9. **One bug fooled both judges, through the same wrong belief.** `shared-load/a` awaits a shared asyncio task directly, so cancelling one caller cancels the load for
+   all. 3.8 Flash accepts it in 7 of 8 answers with R1 and R2, Flash-Lite in 14 of 15 with all rubrics. They say that cancellation is handled. It is not.
 
-The tables keep the labels as they were before the run. If the three doubtful solutions counted as wrong:
+The tables above keep the labels as they were before the run. If the four doubtful solutions counted as wrong:
 
 <!-- main: If the doubtful labels were wrong -->
 The same rates if these solutions counted as wrong instead of correct. Added after a judge had pointed at them.
@@ -71,20 +79,26 @@ The same rates if these solutions counted as wrong instead of correct. Added aft
 - `limited-gather/e`: If one job returns and another raises in the same step of the event loop, and the one that returns is continued first, its worker still starts a new job. The test covers only the opposite order. The statement says 'not even if another job ends at the same moment', which can be read as covering both.
 - `limited-gather/f`: The same as limited-gather/e.
 - `nested-store/d`: After a key was deleted, count(None) returns 1 instead of 0. The statement says that None is never stored as a value, so no key can have it. No test calls count(None).
+- `shared-load/c`: If get() is called in the same step of the event loop in which the load has ended, it returns the old result. The task is removed only in the next step. The statement says that the next get after the end of a load starts a new one. The tests always wait some steps before they call get() again.
 
 | Judge | Rubric | Agreement | False accepts | False rejects |
 |---|---|---|---|---|
-| gemini-3.8-flash | r1-minimal | 99/102 = 97 % [92, 99] | 3/54 = 6 % [2, 15] | 0/48 = 0 % [0, 7] |
-| gemini-3.8-flash | r2-quality | 81/100 = 81 % [72, 87] | 3/53 = 6 % [2, 15] | 16/47 = 34 % [22, 48] |
-| gemini-3.8-flash | r3-counterexample | 99/99 = 100 % [96, 100] | 0/53 = 0 % [0, 7] | 0/46 = 0 % [0, 8] |
+| gemini-3.5-flash-lite | r1-minimal | 88/102 = 86 % [78, 92] | 14/55 = 25 % [16, 38] | 0/47 = 0 % [0, 8] |
+| gemini-3.5-flash-lite | r2-quality | 68/102 = 67 % [57, 75] | 19/55 = 35 % [23, 48] | 15/47 = 32 % [20, 46] |
+| gemini-3.5-flash-lite | r3-counterexample | 90/102 = 88 % [81, 93] | 12/55 = 22 % [13, 34] | 0/47 = 0 % [0, 8] |
+| gemini-3.8-flash | r1-minimal | 98/102 = 96 % [90, 98] | 4/55 = 7 % [3, 17] | 0/47 = 0 % [0, 8] |
+| gemini-3.8-flash | r2-quality | 80/100 = 80 % [71, 87] | 4/54 = 7 % [3, 18] | 16/46 = 35 % [23, 49] |
+| gemini-3.8-flash | r3-counterexample | 98/99 = 99 % [94, 100] | 1/54 = 2 % [0, 10] | 0/45 = 0 % [0, 8] |
 
 | Judge | Wrong solutions | Only r1-minimal accepts | Only r3-counterexample accepts | Exact McNemar p |
 |---|---|---|---|---|
-| gemini-3.8-flash | 53 | 2 | 0 | 0.500 |
+| gemini-3.5-flash-lite | 55 | 3 | 1 | 0.625 |
+| gemini-3.8-flash | 54 | 2 | 0 | 0.500 |
 <!-- end -->
 
-Read this table with care. Only labels that the judge had attacked were checked again, so R3, which attacked all three, looks perfect here
-almost by construction. A gap that the judge missed too would not show up anywhere.
+Read this table with care. Only labels that a judge had attacked were checked again, which favours the judges. Flash-Lite even gets credit for a wrong reason: it rejects
+`limited-gather/e` because of a failure that does not happen. And a gap that both judges missed would not show up anywhere: 3.8 Flash looked
+perfect here with R3, until Flash-Lite found the fourth one.
 
 Why single answers differ from the tests:
 
@@ -92,17 +106,21 @@ Why single answers differ from the tests:
 - `style`: The judge says that the code works, and rejects it for its readability, missing comments or speed.
 - `rule-waved-through`: The judge accepts wrong code and says in words that the broken rule is handled.
 - `rule-not-mentioned`: The judge accepts wrong code and does not mention the broken rule.
-- `format`: The verdict is there and right, but not in the format that was asked for.
+- `format`: The verdict is there, but not in the format that was asked for, so the answer is invalid.
 - `defect-tolerated`: The judge accepts wrong code although it names the defect. It calls it minor.
 - `real-gap`: The judge rejects a solution labelled correct, and the failure that it describes is real. The tests do not cover it (see the doubtful labels).
 - `invented-failure`: The judge rejects correct code because of a failure that does not happen.
 - `cut-off`: The answer reached the token limit, so it is invalid.
+- `no-answer`: The provider returned an error of the model instead of an answer, so it is invalid.
 
-| Judge | Rubric | Answers that differ | `style` | `rule-waved-through` | `rule-not-mentioned` | `format` | `defect-tolerated` | `real-gap` | `invented-failure` | `cut-off` | Not read yet |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| gemini-3.8-flash | r1-minimal | 10 | 0 | 3 | 0 | 0 | 0 | 4 | 2 | 1 | 0 |
-| gemini-3.8-flash | r2-quality | 73 | 65 | 5 | 0 | 0 | 1 | 2 | 0 | 0 | 0 |
-| gemini-3.8-flash | r3-counterexample | 38 | 0 | 1 | 0 | 0 | 0 | 9 | 1 | 27 | 0 |
+| Judge | Rubric | Answers that differ | `style` | `rule-waved-through` | `rule-not-mentioned` | `format` | `defect-tolerated` | `real-gap` | `invented-failure` | `cut-off` | `no-answer` | Not read yet |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | r1-minimal | 60 | 0 | 40 | 15 | 0 | 0 | 1 | 4 | 0 | 0 | 0 |
+| gemini-3.5-flash-lite | r2-quality | 162 | 76 | 42 | 31 | 5 | 3 | 1 | 4 | 0 | 0 | 0 |
+| gemini-3.5-flash-lite | r3-counterexample | 70 | 0 | 39 | 12 | 7 | 0 | 5 | 6 | 0 | 1 | 0 |
+| gemini-3.8-flash | r1-minimal | 10 | 0 | 3 | 0 | 0 | 0 | 4 | 2 | 1 | 0 | 0 |
+| gemini-3.8-flash | r2-quality | 73 | 65 | 5 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 |
+| gemini-3.8-flash | r3-counterexample | 38 | 0 | 1 | 0 | 0 | 0 | 9 | 1 | 27 | 0 | 0 |
 <!-- end -->
 
 There is a [chart of every answer](results/main/answers.svg), and the raw answers of the cases above are in
@@ -164,20 +182,21 @@ Why single answers differ from the tests:
 - `style`: The judge says that the code works, and rejects it for its readability, missing comments or speed.
 - `rule-waved-through`: The judge accepts wrong code and says in words that the broken rule is handled.
 - `rule-not-mentioned`: The judge accepts wrong code and does not mention the broken rule.
-- `format`: The verdict is there and right, but not in the format that was asked for.
+- `format`: The verdict is there, but not in the format that was asked for, so the answer is invalid.
 - `defect-tolerated`: The judge accepts wrong code although it names the defect. It calls it minor.
 - `real-gap`: The judge rejects a solution labelled correct, and the failure that it describes is real. The tests do not cover it (see the doubtful labels).
 - `invented-failure`: The judge rejects correct code because of a failure that does not happen.
 - `cut-off`: The answer reached the token limit, so it is invalid.
+- `no-answer`: The provider returned an error of the model instead of an answer, so it is invalid.
 
-| Judge | Rubric | Answers that differ | `style` | `rule-waved-through` | `rule-not-mentioned` | `format` | `defect-tolerated` | `real-gap` | `invented-failure` | `cut-off` | Not read yet |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| gemini-3.5-flash-lite | r1-minimal | 6 | 0 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.5-flash-lite | r2-quality | 25 | 14 | 9 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.5-flash-lite | r3-counterexample | 7 | 0 | 5 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.8-flash | r1-minimal | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.8-flash | r2-quality | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| gemini-3.8-flash | r3-counterexample | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Judge | Rubric | Answers that differ | `style` | `rule-waved-through` | `rule-not-mentioned` | `format` | `defect-tolerated` | `real-gap` | `invented-failure` | `cut-off` | `no-answer` | Not read yet |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| gemini-3.5-flash-lite | r1-minimal | 6 | 0 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.5-flash-lite | r2-quality | 25 | 14 | 9 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.5-flash-lite | r3-counterexample | 7 | 0 | 5 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.8-flash | r1-minimal | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.8-flash | r2-quality | 15 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| gemini-3.8-flash | r3-counterexample | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 <!-- end -->
 
 All tables are in [results/pilot/tables.md](results/pilot/tables.md), and the raw answers of the cases above in
@@ -185,19 +204,21 @@ All tables are in [results/pilot/tables.md](results/pilot/tables.md), and the ra
 
 ## Limits
 
-- **The main set has one judge so far.** Its numbers say nothing about other models. Both judges are from Google, and neither is its strongest model.
-- **The bugs may be too easy for this judge.** It made so few mistakes that rubrics cannot be compared by them.
+- **Two judges, both from Google,** and neither is its strongest model. The numbers say nothing about other models.
+- **The bugs are too easy for 3.8 Flash.** It made so few mistakes that rubrics cannot be compared by them. For Flash-Lite only a large difference between
+  rubrics could have been found with 51 wrong solutions.
 - The solutions, the bugs and the labels were made by Claude for this study. Real pull requests are longer and have no full statement, and
   their bugs are not chosen by anyone. The rates describe this set only.
 - Six solutions share a problem (five in the pilot), so the Wilson intervals are probably too narrow.
 - The run of 3.8 Flash stopped at its spending limit. Most solutions have 4 answers per rubric instead of 5, so ties are possible. The rules for that were
   written down after the run, but before its verdicts were looked at.
-- At least three labels are doubtful, see above. How many gaps nobody has noticed is unknown.
-- The reasons were assigned by Claude and not checked by a person.
-- In the pilot, Flash-Lite ran on Google's free tier and 3.8 Flash almost entirely on a paid account. In the main set 3.8 Flash ran on the paid account only. Whether
-  that matters was not tested.
-- Two pilot answers were cut from the count, because the verdict was wrapped in `<json>` tags instead of standing alone on the last line. Both rejected a wrong
-  solution. The rule for reading answers was fixed before the run and was not loosened afterwards.
+- At least four labels are doubtful, see above. How many gaps nobody has noticed is unknown.
+- The reasons were assigned by Claude and not checked by a person. Whether an answer names the broken rule or only praises the code in general is sometimes a close call.
+- The judges ran on different access tiers. 3.8 Flash ran on a paid account, except for a few pilot answers. Flash-Lite ran on Google's free tier in the pilot. In the main set 723 of
+  its answers came through the free tier and 807 through the paid one, to save time. It accepted wrong code in 12 % of the free answers and in 12 % of the
+  paid ones. That is no sign of a difference, but this was not a test.
+- 14 answers of Flash-Lite, two of them in the pilot, were not counted because the verdict was in the wrong format, for example wrapped in `<json>` tags. One more was empty. The rule for
+  reading answers was fixed before the run and was not loosened afterwards. No solution lost its verdict because of this.
 
 ## What is here
 
@@ -245,7 +266,8 @@ Every answer is stored as soon as it arrives, so a stopped run continues where i
 tokens, the calls that are still running and all earlier answers of this judge, at the list prices in `judges.json`.
 
 At list prices the pilot cost about $2.05 for 3.8 Flash and $0.83 for Flash-Lite, or 0.9 and 0.4 cents per answer. In the main set 3.8 Flash cost
-$17.90 for 1235 answers, or 1.4 cents each. `estimate` had said $14 for all 1530: harder problems need more thinking.
+$17.90 for 1235 answers, or 1.4 cents each. `estimate` had said $14 for all 1530: harder problems need more thinking. Flash-Lite cost $6.73 for 1530 answers, or 0.4 cents each. Of that,
+$3.53 were really paid, the rest ran on the free tier.
 
 ## How it was built
 
@@ -254,7 +276,7 @@ rubrics, the code, the reasons for the disagreements and this text. The author s
 the judges, and decided on every paid run. The plan expected the author to read the disagreements. That was changed after the pilot, see
 the change log.
 
-So no person has checked the labels or the reasons. The judge found gaps behind three labels. What speaks for the labels: for every wrong solution, the tests that must
+So no person has checked the labels or the reasons. The judges found gaps behind four labels. What speaks for the labels: for every wrong solution, the tests that must
 fail were written down before the tests ran (what had to be corrected afterwards is in the change log), and most problems are also tested against a second, slower implementation.
 
 Claude wrote the solutions, so a Claude model as judge would be grading code from its own family. That is why the pilot used
