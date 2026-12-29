@@ -6,7 +6,7 @@ import json
 import os
 from pathlib import Path
 
-from .judge import Reply
+from .judge import RateLimited, Reply
 from .problems import ROOT
 
 
@@ -117,18 +117,29 @@ class GoogleJudge(RealJudge):
         from google import genai
 
         # Passed by hand, because the SDK would prefer GOOGLE_API_KEY if that is set too.
-        self.client = genai.Client(api_key=os.environ[self.key_variable])
+        # After "429, try again in an hour" the SDK would sleep for that hour without a word. So 429 is not retried here but
+        # handed to collect(), which says that it waits. The other codes are those that the SDK retries by default.
+        retry = genai.types.HttpRetryOptions(http_status_codes=[408, 500, 502, 503, 504, 529])
+        self.client = genai.Client(api_key=os.environ[self.key_variable],
+                                   http_options=genai.types.HttpOptions(retry_options=retry))
 
     def ask(self, prompt: str, call: str) -> Reply:
-        response = self.client.interactions.create(
-            model=self.settings["model"],
-            input=prompt,
-            generation_config={
-                "thinking_level": self.settings["effort"],
-                "max_output_tokens": self.settings["max_tokens"],
-            },
-            store=False,
-        )
+        try:
+            response = self.client.interactions.create(
+                model=self.settings["model"],
+                input=prompt,
+                generation_config={
+                    "thinking_level": self.settings["effort"],
+                    "max_output_tokens": self.settings["max_tokens"],
+                },
+                store=False,
+            )
+        except Exception as error:
+            if getattr(error, "status_code", None) != 429:
+                raise
+            seconds = error.response.headers.get("retry-after", "")
+            # Half a minute more, in case the two clocks differ.
+            raise RateLimited(30 + (float(seconds) if seconds.isdigit() else 60), str(error)) from error
         raw = without_signatures(response.model_dump(mode="json"))
         tokens = raw.get("usage") or {}
         # Google counts thinking apart from the output, but charges it as output.

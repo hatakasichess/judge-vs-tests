@@ -147,6 +147,28 @@ class Collect(unittest.TestCase):
             keys = [judge.answer_key(record) for record in judge.read_answers(Path(name))]
             self.assertEqual(len(set(keys)), 45)
 
+    def test_waits_for_the_rate_limit_and_asks_again(self):
+        def decide(prompt):
+            if len(scripted.prompts) in (3, 4, 9):
+                raise judge.RateLimited(3600, "500 a day")
+            return answer("accept")
+
+        for workers in (1, 4):
+            with tempfile.TemporaryDirectory() as name, mock.patch.object(judge, "wait_visibly") as wait:
+                scripted = ScriptedJudge(decide)
+                self.assertEqual(judge.collect(scripted, PROBLEMS, RUBRICS, 1, Path(name), workers=workers), 45)
+                self.assertEqual(len({judge.answer_key(record) for record in judge.read_answers(Path(name))}), 45)
+                self.assertIn(mock.call(3600, "500 a day"), wait.call_args_list)
+
+    def test_gives_up_when_waiting_does_not_help(self):
+        def decide(prompt):
+            raise judge.RateLimited(1, "no")
+
+        with tempfile.TemporaryDirectory() as name, mock.patch.object(judge, "wait_visibly") as wait:
+            with self.assertRaises(judge.RateLimited):
+                judge.collect(ScriptedJudge(decide), PROBLEMS, RUBRICS, 1, Path(name), workers=4)
+            self.assertEqual(wait.call_count, judge.MAX_WAITS)
+
     def test_fake_answers_do_not_go_to_runs(self):
         self.assertNotIn(judge.RUNS, judge.run_folder("fake", True).parents)
         ignored = (judge.ROOT / ".gitignore").read_text("utf-8").split()

@@ -47,7 +47,12 @@ class Handler(BaseHTTPRequestHandler):
         self.server.google_key = self.headers["x-goog-api-key"]
         answers = {"messages": ANTHROPIC, "responses": OPENAI, "interactions": GOOGLE}
         answer = json.dumps(answers[self.path.split("?")[0].rsplit("/", 1)[-1]]).encode()
-        self.send_response(200)
+        if self.server.refuse:
+            answer = b'{"error": {"message": "limit: 500 requests per day", "code": "too_many_requests"}}'
+            self.send_response(429)
+            self.send_header("Retry-After", "3350")
+        else:
+            self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(answer)))
         self.end_headers()
@@ -68,7 +73,7 @@ def installed(module):
 class Providers(unittest.TestCase):
     def setUp(self):
         self.server = HTTPServer(("127.0.0.1", 0), Handler)
-        self.server.requests = []
+        self.server.requests, self.server.refuse = [], False
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -105,6 +110,12 @@ class Providers(unittest.TestCase):
             "model": "gpt-6-luna", "max_output_tokens": 16000, "reasoning": {"effort": "medium"},
             "input": "THE PROMPT", "store": False,
         })
+
+    def test_google_rate_limit_is_reported_at_once(self):
+        self.server.refuse = True
+        with self.assertRaisesRegex(judge.RateLimited, "500 requests per day") as caught:
+            providers.load_judge("gemini-3.5-flash-lite").ask("THE PROMPT", call="x")
+        self.assertEqual((caught.exception.seconds, len(self.server.requests)), (3380, 1))
 
     def test_google(self):
         # 1000 input, and 100 + 1900 thinking tokens at the output price.

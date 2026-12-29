@@ -119,6 +119,27 @@ def answer_key(record: dict) -> tuple:
     return record["problem"], record["solution"], record["rubric"], record["repeat"]
 
 
+class RateLimited(Exception):
+    """The provider refuses the call for now. It was not answered and can be asked again after `seconds`."""
+
+    def __init__(self, seconds: float, message: str):
+        super().__init__(message)
+        self.seconds = seconds
+
+
+# So many refusals in a row, each after the wait that the provider asked for, mean that waiting does not help.
+MAX_WAITS = 5
+
+
+def wait_visibly(seconds: float, reason: str) -> None:
+    """Says how long and why. Looks at the clock every minute, so that a computer that slept does not wait longer."""
+    end = time.time() + seconds
+    until = datetime.datetime.fromtimestamp(end, datetime.timezone.utc)
+    print(f"waiting {seconds / 60:.0f} minutes, until {until:%d %B %H:%M} UTC: {reason}", flush=True)
+    while (left := end - time.time()) > 0:
+        time.sleep(min(left, 60))
+
+
 def today() -> str:
     return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 
@@ -141,6 +162,7 @@ def collect(
     A stopped run can be started again: stored answers are never asked for twice or overwritten. A call starts
     only if the stored answers, the running calls and this call together stay within `max_usd` even when every one of them
     is as long as it can be. No call starts after `last_day` (UTC), for example because the price goes up then.
+    If the provider's rate limit is reached, it says so, waits and asks the refused calls again.
     """
     folder.mkdir(parents=True, exist_ok=True)
     records = read_answers(folder)
@@ -160,9 +182,16 @@ def collect(
     waiting.reverse()
 
     new, error, running, next_start = 0, None, {}, 0.0
+    limited, waits = None, 0
     with (folder / "raw.jsonl").open("a", encoding="utf-8", newline="\n") as file, ThreadPoolExecutor(workers) as pool:
         while True:
-            while waiting and error is None and len(running) < workers:
+            if limited is not None and not running and error is None:
+                waits += 1
+                if waits > MAX_WAITS:
+                    raise limited
+                wait_visibly(limited.seconds, str(limited))
+                limited = None
+            while waiting and error is None and limited is None and len(running) < workers:
                 if last_day is not None and today() > last_day:
                     break
                 prompt = waiting[-1][-1]
@@ -176,9 +205,15 @@ def collect(
                 call = repr((solution.key, rubric, repeat))
                 running[pool.submit(judge.ask, prompt, call)] = (solution, rubric, repeat, prompt)
             if not running:
+                if limited is not None and error is None:
+                    continue
                 break
             for future in wait(running, return_when=FIRST_COMPLETED).done:
                 solution, rubric, repeat, prompt = running.pop(future)
+                if isinstance(future.exception(), RateLimited):
+                    waiting.append((solution, rubric, repeat, prompt))
+                    limited = max(limited or future.exception(), future.exception(), key=lambda e: e.seconds)
+                    continue
                 if future.exception() is not None:
                     error = error or future.exception()
                     continue
@@ -186,7 +221,9 @@ def collect(
                 file.write(json.dumps(record, ensure_ascii=False) + "\n")
                 file.flush()
                 spent += cost(record)
-                new += 1
+                new, waits = new + 1, 0
+                if new % 50 == 0:
+                    print(f"{new} new answers, {len(waiting) + len(running)} to go", flush=True)
     if error is not None:
         raise error
     return new
