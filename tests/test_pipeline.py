@@ -220,6 +220,36 @@ class Report(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "agree with the label"):
             analyze.build_report(records, PROBLEMS, RUBRICS, True, ({"missed": "x"}, {first.replace("/a/", "/e/"): "missed"}))
 
+    def test_ties_have_no_verdict_and_two_extreme_cases(self):
+        turns = iter(range(10**6))
+        _, records = run(lambda prompt: answer("accept" if next(turns) < 45 else "reject"), repeats=2)
+        tables = analyze.build_report(records, PROBLEMS, RUBRICS, True)["tables.md"]
+        self.assertIn("| scripted | r1-minimal | 30 of 30 | 0 | 15 |", tables)
+        self.assertIn("| scripted | r1-minimal | 15 | 0/9 = 0 % [0, 30] | 9/9 = 100 % [70, 100] | 0/6 = 0 % [0, 39] | 6/6 = 100 % [61, 100] |", tables)
+
+    def test_cut_off_answer_is_invalid_even_with_a_verdict(self):
+        for raw in ({"status": "incomplete"}, {"stop_reason": "max_tokens"}):
+            self.assertIsNone(judge.verdict_of({"text": answer("accept"), "raw": raw}))
+        for raw in ({"status": "completed"}, {"stop_reason": "end_turn"}, None):
+            self.assertEqual(judge.verdict_of({"text": answer("accept"), "raw": raw}), "accept")
+
+    def test_doubtful_label_is_turned_round_only_in_its_own_table(self):
+        _, records = run(lambda prompt: answer("accept"))
+        key = next(s.key for p in PROBLEMS for s in p.solutions if s.is_correct)
+        plain = analyze.build_report(records, PROBLEMS, RUBRICS, True)["tables.md"]
+        tables = analyze.build_report(records, PROBLEMS, RUBRICS, True, disputed={key: "why"})["tables.md"]
+        before, own = tables.split("## FAKE: If the doubtful labels were wrong")
+        self.assertTrue(plain.startswith(before.strip()))
+        self.assertIn("| scripted | r1-minimal | 5/15 = 33 % [15, 58] | 10/10 = 100 % [72, 100] | 0/5 = 0 % [0, 43] |", own)
+
+    def test_unfinished_judge_gets_no_numbers(self):
+        _, first = run(lambda prompt: answer("accept"), repeats=3)
+        second = [{**record, "judge": "late"} for record in first[:50]]
+        tables = analyze.build_report(first + second, PROBLEMS, RUBRICS, True, min_answers=3)["tables.md"]
+        self.assertIn("without numbers: late (50 answers so far)", tables)
+        self.assertNotIn("| late", tables)
+        self.assertEqual(analyze.build_report(second, PROBLEMS, RUBRICS, True, min_answers=3), {})
+
     def test_pairs_with_comments(self):
         self.assertNotIn("Accepts both", self.tables(lambda prompt: answer("accept"))["tables.md"])
         _, records = run(lambda prompt: answer("accept"), problems=ALL_PROBLEMS)

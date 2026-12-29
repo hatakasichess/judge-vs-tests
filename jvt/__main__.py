@@ -10,7 +10,11 @@ from . import analyze
 from .estimate import estimate
 from .judge import RUNS, FakeJudge, collect, load_rubrics, read_answers, run_folder
 from .problems import ROOT, check_labels, load_problems, load_sets
-from .reasons import load_reasons
+from .reasons import load_disputed, load_reasons
+
+
+# A judge with fewer answers than this for some solution and rubric is unfinished, see PLAN.md.
+MIN_ANSWERS = 3
 
 
 def checked_problems(set_name: str | None = None):
@@ -84,7 +88,11 @@ def report() -> None:
     for set_name, names in sets.items():
         in_set = [record for record in records if record["problem"] in names]
         chosen = [problem for problem in problems if problem.name in names]
-        files = analyze.build_report(in_set, chosen, rubrics, fake=False, reasons=reasons)
+        files = analyze.build_report(in_set, chosen, rubrics, fake=False, reasons=reasons, min_answers=MIN_ANSWERS,
+                                     disputed=load_disputed())
+        if not files:
+            print(f"{set_name}: no judge is finished yet")
+            continue
         analyze.write_report(files, ROOT / "results" / set_name)
         fill_readme(set_name, files["tables.md"])
         print(f"{set_name}: tables from {len(in_set)} stored answers written to results/{set_name}/")

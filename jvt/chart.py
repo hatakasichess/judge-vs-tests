@@ -8,7 +8,7 @@ STYLES = {
     "right": ("#c2c2c2", "same as the tests"),
     "false accept": ("#f47230", "accepts a wrong solution"),
     "false reject": ("#257de0", "rejects a correct solution"),
-    "invalid": (None, "answer not readable"),
+    "invalid": (None, "invalid answer"),
 }
 SIZE, GAP, ROW, LEFT, TOP = 13, 2, 21, 218, 112
 
@@ -49,7 +49,12 @@ def answers_chart(title: str, solutions: list, votes: dict) -> str:
                              'font-size="11"'))
             x += max(cell, 100)
         x += 14
-    width, y, previous = x, TOP, None
+    # The legend can be wider than the grid of a single judge.
+    legend, right = [], 16
+    for kind, (_, words) in STYLES.items():
+        legend += [square(right, 40, kind), text(right + SIZE + 6, 51, words, SOFT_INK)]
+        right += SIZE + 26 + 6.6 * len(words)
+    width, y, previous = max(x, round(right)), TOP, None
     for solution in solutions:
         if solution.problem != previous:
             y += 8 if previous is None else 16
@@ -63,10 +68,6 @@ def answers_chart(title: str, solutions: list, votes: dict) -> str:
                 tip = f"{judge}, {rubric}, {solution.key}, answer {i + 1}: {STYLES[kind][1]}"
                 body.append(square(start + i * (SIZE + GAP), y, kind, tip))
         y += ROW
-    legend, x = [], 16
-    for kind, (_, words) in STYLES.items():
-        legend += [square(x, 40, kind), text(x + SIZE + 6, 51, words, SOFT_INK)]
-        x += SIZE + 26 + 6.6 * len(words)
     height = y + 14
     return "\n".join([
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '

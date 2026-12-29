@@ -7,7 +7,7 @@ from pathlib import Path
 
 from . import metrics
 from .chart import answers_chart
-from .judge import build_prompt, parse_verdict, sha
+from .judge import build_prompt, sha, verdict_of
 from .problems import KINDS, Problem
 from .reasons import answer_id
 
@@ -67,10 +67,21 @@ def build_report(
     rubrics: dict[str, str],
     fake: bool,
     reasons: tuple[dict[str, str], dict[str, str]] = ({}, {}),
+    min_answers: int = 1,
+    disputed: dict[str, str] | None = None,
 ) -> dict[str, str]:
-    """File name -> text."""
+    """File name -> text. Judges with fewer than `min_answers` for some solution and rubric are named, but get no numbers."""
     solutions = {(s.problem, s.name): s for p in problems for s in p.solutions}
     groups = group_answers(records, problems, rubrics, fake)
+    unfinished = {
+        judge: sum(len(answers) for by_place in by_rubric.values() for answers in by_place.values())
+        for judge, by_rubric in groups.items()
+        if any(len(by_rubric[rubric].get(place, [])) < min_answers for rubric in rubrics for place in solutions)
+    }
+    groups = {judge: by_rubric for judge, by_rubric in groups.items() if judge not in unfinished}
+    records = [record for record in records if record["judge"] in groups]
+    if not records:
+        return {}
     repeats = max(record["repeat"] for record in records)
 
     # The verdict of every judge and rubric on every solution: the majority of the valid answers.
@@ -78,7 +89,7 @@ def build_report(
     for judge, by_rubric in groups.items():
         for rubric in rubrics:
             votes[judge, rubric] = {
-                place: [as_bool(parse_verdict(r["text"]))
+                place: [as_bool(verdict_of(r))
                         for r in sorted(by_rubric[rubric].get(place, []), key=lambda r: r["repeat"])]
                 for place in solutions
             }
@@ -100,6 +111,7 @@ def build_report(
         no_verdict = sum(v is None for v in verdicts[judge, rubric].values())
         rows.append([judge, rubric, f"{len(answers)} of {expected}", answers.count(None), no_verdict])
     parts += [title("Answers"), table(["Judge", "Rubric", "Answers", "Invalid", "Solutions without verdict"], rows)]
+    parts += [f"Not finished, so without numbers: {judge} ({count} answers so far)." for judge, count in unfinished.items()]
 
     # Main metrics
     many = len(problems) >= MIN_PROBLEMS_FOR_BOOTSTRAP
@@ -123,10 +135,28 @@ def build_report(
     header = ["Judge", "Rubric", "Agreement", "Kappa", "False accepts", "False rejects"]
     parts += [
         title("Judge against tests"),
-        f"{len(problems)} problems, {len(solutions)} solutions. One verdict per solution: the majority of {repeats} answers. "
+        f"{len(problems)} problems, {len(solutions)} solutions. One verdict per solution: the majority of up to {repeats} answers. "
         "In brackets: 95 % Wilson interval in percent.",
         table(header, rows),
     ]
+    rows = []
+    for (judge, rubric), by_solution in verdicts.items():
+        missing = sum(verdict is None for verdict in by_solution.values())
+        if missing:
+            row = [judge, rubric, missing]
+            for count, label in ((metrics.false_accepts, False), (metrics.false_rejects, True)):
+                for right in (True, False):
+                    pairs = [(s.is_correct, v if (v := by_solution[place]) is not None else s.is_correct is right)
+                             for place, s in solutions.items()]
+                    row.append(rate(*count(pairs)))
+            rows.append(row)
+    if rows:
+        parts += [
+            title("If the solutions without verdict had one"),
+            "The two extreme cases: all of them right, or all of them errors.",
+            table(["Judge", "Rubric", "Without verdict", "False accepts, all right", "False accepts, all errors",
+                   "False rejects, all right", "False rejects, all errors"], rows),
+        ]
     if many:
         parts += [title("95 % intervals that resample whole problems"), table(header, boot_rows)]
     else:
@@ -234,12 +264,37 @@ def build_report(
             table(["Judges", "Rubric", "Same verdict", "Both against the tests", "Only the first", "Only the second"], rows),
         ]
 
+    # What if the doubtful labels are wrong
+    doubtful = {place: s for place, s in solutions.items() if s.key in (disputed or {})}
+    if doubtful:
+        turned = {place: s.is_correct is not (place in doubtful) for place, s in solutions.items()}
+        rows, primary_rows = [], []
+        for (judge, rubric), by_solution in verdicts.items():
+            pairs = [(turned[place], v) for place, v in by_solution.items() if v is not None]
+            rows.append([judge, rubric, *(rate(*count(pairs)) for count in (
+                metrics.agreement, metrics.false_accepts, metrics.false_rejects))])
+        for judge in groups:
+            if all(rubric in rubrics for rubric in PRIMARY):
+                wrong = [tuple(verdicts[judge, rubric][place] for rubric in PRIMARY) for place, label in turned.items() if not label]
+                wrong = [pair for pair in wrong if None not in pair]
+                first, second = wrong.count((True, False)), wrong.count((False, True))
+                primary_rows.append([judge, len(wrong), first, second, f"{metrics.mcnemar_exact(first, second):.3f}"])
+        parts += [
+            title("If the doubtful labels were wrong"),
+            "The same rates if these solutions counted as wrong instead of correct. Added after a judge had pointed at them.",
+            "\n".join(f"- `{s.key}`: {disputed[s.key]}" for s in doubtful.values()),
+            table(["Judge", "Rubric", "Agreement", "False accepts", "False rejects"], rows),
+        ]
+        if primary_rows:
+            parts.append(table(["Judge", "Wrong solutions", f"Only {PRIMARY[0]} accepts", f"Only {PRIMARY[1]} accepts",
+                                "Exact McNemar p"], primary_rows))
+
     # Reasons, counted in single answers
     meanings, by_answer = reasons
     if meanings:
         differing = [
             record for record in records
-            if as_bool(parse_verdict(record["text"])) is not solutions[record["problem"], record["solution"]].is_correct
+            if as_bool(verdict_of(record)) is not solutions[record["problem"], record["solution"]].is_correct
         ]
         ids = {answer_id(record) for record in records}
         extra = {one for one in by_answer if one in ids} - {answer_id(record) for record in differing}
@@ -269,7 +324,7 @@ def build_report(
 
     ordered = sorted(solutions.values(), key=lambda s: (s.problem, list(KINDS).index(s.kind)))
     chart = answers_chart(
-        f"{'FAKE JUDGE, NOT A RESULT: ' if fake else ''}Every answer against the tests ({repeats} per solution and rubric)",
+        f"{'FAKE JUDGE, NOT A RESULT: ' if fake else ''}Every answer against the tests (up to {repeats} per solution and rubric)",
         ordered, votes,
     )
     return {

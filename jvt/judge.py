@@ -93,6 +93,17 @@ def parse_verdict(text: str) -> str | None:
     return verdict if verdict in ("accept", "reject") else None
 
 
+def was_cut_off(record: dict) -> bool:
+    """The provider says that the answer reached the token limit. Google and OpenAI use `status`, Anthropic `stop_reason`."""
+    raw = record.get("raw") or {}
+    return raw.get("status") == "incomplete" or raw.get("stop_reason") == "max_tokens"
+
+
+def verdict_of(record: dict) -> str | None:
+    """The verdict of a stored answer. A cut-off answer is invalid even if a verdict can be read from it, see PLAN.md."""
+    return None if was_cut_off(record) else parse_verdict(record["text"])
+
+
 def run_folder(name: str, is_fake: bool) -> Path:
     return (FAKE_OUTPUT if is_fake else RUNS) / name
 

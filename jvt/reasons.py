@@ -9,6 +9,14 @@ from .problems import ROOT
 FILE = ROOT / "analysis" / "reasons.json"
 
 
+DISPUTED = ROOT / "analysis" / "disputed.json"
+
+
+def load_disputed(path: Path = DISPUTED) -> dict[str, str]:
+    """problem/solution -> why its label "correct" is doubtful"""
+    return json.loads(path.read_text("utf-8")) if path.exists() else {}
+
+
 def answer_id(record: dict) -> str:
     return "/".join(str(record[part]) for part in ("judge", "problem", "solution", "rubric", "repeat"))
 
