@@ -256,3 +256,11 @@ number and the length of the answers were known when this was written.
   `tests/test_disputed.py`. As planned, the labels, statements and tests stay as they were, and an extra table shows the rates with these labels turned round. Whether
   the statement of `limited-gather` covers the case is a matter of reading. For `nested-store/d` it does.
 - **New reasons** for answers that differ from the label: `defect-tolerated`, `real-gap`, `invented-failure` and `cut-off`.
+
+**29 December 2026, during the run of Flash-Lite, before looking at any of its verdicts on the main set.** The free key allows 500 requests a day, counted
+from midnight in California. After 231 of 1530 answers the day's limit was reached. The Google SDK then slept without a message until the limit's reset; now
+the program says that it waits.
+
+- The design stays: 5 repeats. At this limit the run needs three more daily quotas and should end on 31 December.
+- Nobody reads the verdicts before the run has ended or is given up. If it is given up, the rule for a run that stops early applies (at least 3 answers everywhere).
+- The results of 3.8 Flash were already known at this point. They changed nothing in this run.
